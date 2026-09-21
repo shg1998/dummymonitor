@@ -1,0 +1,86 @@
+#include <QtCore>
+#include "rep_ipcGlobal_merged.h"
+
+ //UI
+class IpcUi
+{
+    // Receive from Server
+    PROP(bool               Initialized);
+    PROP(RepStatusService   StatusService);
+    PROP(RepDBCom           DBCom);
+    PROP(RepNetworkResult   NetworkResult);
+    PROP(RepNibpRtcpResult  NibpRtcpResult);
+    PROP(RepNibpResult      NibpResult);
+    PROP(RepNibpSetting     NibpStateSetting);
+    PROP(RepEcgResult       EcgResult);
+    PROP(RepEcgParamResult  EcgParamResult);
+    PROP(RepRespResult      RespResult);
+    PROP(RepTempResult      TempResult);
+    PROP(RepIbpResult       Ibp1Result);
+    PROP(RepIbpResult       Ibp2Result);
+    PROP(RepIbpResult       Ibp3Result);
+    PROP(RepIbpResult       Ibp4Result);
+    PROP(RepCo              Co);
+    PROP(RepSpO2Result      SpO2Result);
+    PROP(RepSpO2ParamResult SpO2ParamResult);
+    PROP(RepGasResult       GasData);
+    PROP(RepGasParamResult  GasParamData);
+    PROP(RepBfa             BfaData);
+    PROP(RepAlarmResult     Alarm);
+    //Setting
+    PROP(RepDeviceSetting  DeviceSetting  );
+    PROP(RepNetworkSetting NetworkSetting );
+    PROP(RepPatientSetting PatientSetting );
+    PROP(RepNibpSetting    NibpSetting    );
+    PROP(RepIbpSetting     Ibp1Setting     );
+    PROP(RepIbpSetting     Ibp2Setting     );
+    PROP(RepIbpSetting     Ibp3Setting     );
+    PROP(RepIbpSetting     Ibp4Setting     );
+    PROP(RepEcgSetting     EcgSetting     );
+    PROP(RepSpo2Setting    Spo2Setting    );
+    PROP(RepRespSetting    RespSetting    );
+    PROP(RepTempSetting    TempSetting    );
+    //SettingAlarm
+    PROP(RepAlarmEcgSetting    AlarmEcgSetting);
+    PROP(RepAlarmNibpSetting   AlarmNibpSetting);
+    PROP(RepAlarmSpo2Setting   AlarmSpo2Setting);
+    PROP(RepAlarmIbpSetting    AlarmIbp1Setting);
+    PROP(RepAlarmIbpSetting    AlarmIbp2Setting);
+    PROP(RepAlarmIbpSetting    AlarmIbp3Setting);
+    PROP(RepAlarmIbpSetting    AlarmIbp4Setting);
+    PROP(RepAlarmTempSetting   AlarmTempSetting);
+    PROP(RepAlarmRespSetting   AlarmRespSetting);
+    //Prph Data
+    PROP(RepPrph               PrphData);
+
+    // Send to Server
+    SLOT(void initialized        (bool              Initialized));
+    SLOT(void sendDBCom          (RepDBCom          value));
+    SLOT(void sendDeviceSetting  (RepDeviceSetting  value));
+    SLOT(void sendNetworkSetting (RepNetworkSetting value));
+    SLOT(void sendPatientSetting (RepPatientSetting value));
+    SLOT(void sendNibpSetting    (RepNibpSetting    value));
+    SLOT(void sendIbp1Setting    (RepIbpSetting     value));
+    SLOT(void sendIbp2Setting    (RepIbpSetting     value));
+    SLOT(void sendIbp3Setting    (RepIbpSetting     value));
+    SLOT(void sendIbp4Setting    (RepIbpSetting     value));
+    SLOT(void sendEcgSetting     (RepEcgSetting     value));
+    SLOT(void sendSpo2Setting    (RepSpo2Setting    value));
+    SLOT(void sendRespSetting    (RepRespSetting    value));
+    SLOT(void sendTempSetting    (RepTempSetting    value));
+    SLOT(void sendGasSetting     (RepGasSetting     value));
+    SLOT(void sendAlarmEcgSetting    (RepAlarmEcgSetting    value));
+    SLOT(void sendAlarmNibpSetting   (RepAlarmNibpSetting    value));
+    SLOT(void sendAlarmSpo2Setting   (RepAlarmSpo2Setting    value));
+    SLOT(void sendAlarmIBP1Setting    (RepAlarmIbpSetting    value));
+    SLOT(void sendAlarmIBP2Setting    (RepAlarmIbpSetting    value));
+    SLOT(void sendAlarmIBP3Setting    (RepAlarmIbpSetting    value));
+    SLOT(void sendAlarmIBP4Setting    (RepAlarmIbpSetting    value));
+    SLOT(void sendAlarmTempSetting   (RepAlarmTempSetting    value));
+    SLOT(void sendAlarmRespSetting   (RepAlarmRespSetting    value));
+    SLOT(void sendAlarmGasSetting    (RepAlarmGasSetting    value));
+    SLOT(void sendAlarmBfaSetting    (RepAlarmBfaSetting    value));
+    SLOT(void sendAlarmSetting       (RepAlarmSetting       value));
+
+    SLOT(void sendLayout       (RepLayout       value));
+};

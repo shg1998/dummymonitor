@@ -1,0 +1,15 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>QDateTimePicker.qml</file>
+        <file>TerminalStep.qml</file>
+        <file>GeneralStep.qml</file>
+        <file>DateTimeStep.qml</file>
+        <file>TestStep.qml</file>
+        <file>NetworkStep.qml</file>
+        <file>InfoStep.qml</file>
+    </qresource>
+    <qresource prefix="/sounds">
+        <file>high_.wav</file>
+    </qresource>
+</RCC>

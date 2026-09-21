@@ -1,0 +1,37 @@
+#ifndef ERESP_H
+#define ERESP_H
+#include <QObject>
+
+namespace EnumRESP{
+
+    Q_NAMESPACE
+enum RESP_LEAD_TYPE
+{
+    RESP_LEAD_RA_LA= 0,
+    RESP_LEAD_RA_LL,
+    RESP_LEAD_NUM_SIZE
+};
+enum RESP_GAIN_TYPE
+{
+    RESP_GAIN_0_25= 0,
+    RESP_GAIN_0_5,
+    RESP_GAIN_1,
+    RESP_GAIN_2,
+    RESP_GAIN_4,
+    RESP_GAIN_NUM_SIZE
+};
+enum RESP_SWEEP_TYPE
+{
+    RESP_SWEEP_3= 0,
+    RESP_SWEEP_6,
+    RESP_SWEEP_12_5,
+    RESP_SWEEP_25,
+    RESP_SWEEP_NUM_SIZE
+};
+
+Q_ENUM_NS(RESP_LEAD_TYPE);
+Q_ENUM_NS(RESP_GAIN_TYPE);
+Q_ENUM_NS(RESP_SWEEP_TYPE);
+
+};
+#endif // ERESP_H

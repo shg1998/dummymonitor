@@ -1,0 +1,220 @@
+#ifndef ALARMRANGE_ST
+#define ALARMRANGE_ST
+
+#pragma once
+#include <QAbstractListModel>
+#include <QDebug>
+#include <QObject>
+#include "enumeration/eecg.h"
+#include <cmath>
+using namespace EnumECG;
+
+// Helper function to round doubles to one decimal point
+class RangeModel
+{
+public:
+    explicit RangeModel() = default;
+
+    void setDataRange(double start, double end, double step)
+    {
+        const QList<double> baseListValues = {-2.0, -1.9, -1.8, -1.7, -1.6, -1.5, -1.4, -1.3, -1.2,
+                                              -1.1, -1.0, -0.9, -0.8, -0.7, -0.6, -0.5, -0.4, -0.3,
+                                              -0.2, -0.1, 0.0,  0.1,  0.2,  0.3,  0.4,  0.5,  0.6,
+                                              0.7,  0.8,  0.9,  1.0,  1.1,  1.2,  1.3,  1.4,  1.5,
+                                              1.6,  1.7,  1.8,  1.9,  2.0};
+
+        // Clear the existing data in m_data
+        m_data.clear();
+
+        // Loop through baseListValues and create a sublist based on start and end
+        for (double value : baseListValues) {
+            if (value >= start && value <= end) {
+                m_data.append(value);
+            }
+        }
+    }
+
+    QList<double> getModelData() const { return m_data; }
+
+    int size() const { return m_data.size(); }
+
+    double at(int index) const
+    {
+        if (index >= 0 && index < m_data.size()) {
+            return m_data.at(index);
+        }
+        return 0.0f;
+    }
+
+    int indexOf(double value) const { return m_data.indexOf(value); }
+
+private:
+    QList<double> m_data;
+};
+
+class StAlarmModel
+{
+public:
+    explicit StAlarmModel()
+        : m_low(-1.5)
+        , m_high(1.5)
+        , m_minLow(-2.0)
+        , m_maxHigh(2.0)
+        , m_step(0.1)
+    {
+        updateRangeModels();
+    }
+
+    double low() const { return m_low; }
+
+    void setLow(double value)
+    {
+        if (value >= m_minLow && value <= m_high - m_step) {
+            m_low = value;
+
+            updateRangeModels();
+        }
+    }
+
+    double high() const { return m_high; }
+
+    void setHigh(double value)
+    {
+        if (value >= m_low + m_step && value <= m_maxHigh) {
+            m_high = value;
+
+            updateRangeModels();
+        }
+    }
+
+    double minLow() const { return m_minLow; }
+
+    double maxHigh() const { return m_maxHigh; }
+
+    double step() const { return m_step; }
+
+    QList<double> getLowRangeData() const { return m_lowRangeModel.getModelData(); }
+
+    QList<double> getHighRangeData() const { return m_highRangeModel.getModelData(); }
+
+    int lowIndex() const { return m_lowRangeModel.indexOf(m_low); }
+
+    int highIndex() const { return m_highRangeModel.indexOf(m_high); }
+
+private:
+    // Update range models based on the logic where:
+    // - Low range is from m_minLow to (high - step)
+    // - High range is from (low + step) to m_maxHigh
+    void updateRangeModels()
+    {
+        m_lowRangeModel.setDataRange(m_minLow, m_high - m_step, m_step);
+        m_highRangeModel.setDataRange(m_low + m_step, m_maxHigh, m_step);
+    }
+
+    double m_low;
+    double m_high;
+    double m_minLow;
+    double m_maxHigh;
+    double m_step;
+    RangeModel m_lowRangeModel;
+    RangeModel m_highRangeModel;
+};
+
+class STAlarmManager : public QObject
+{
+    Q_OBJECT
+public:
+    explicit STAlarmManager(QObject *parent = nullptr)
+        : QObject(parent)
+    {
+        const QList<double> defaultLowValues
+            = {-1.8, -1.5, -1.8, -1.3, -1.2, -1.0, -1.7, -1.9, -1.1, -1.8, -1.6, -1.5};
+        const QList<double> defaultHighValues
+            = {1.0, 1.5, 1.8, 1.0, 1.2, 1.5, 1.7, 1.9, 1.3, 1.5, 1.6, 1.5};
+
+        for (int i = 0; i < EnumECG::ECG_LEAD_NUM_SIZE; ++i) {
+            ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(i);
+            m_alarmModels.insert(leadType, StAlarmModel());
+            m_alarmModels[leadType].setLow(defaultLowValues[i]);
+            m_alarmModels[leadType].setHigh(defaultHighValues[i]);
+        }
+    }
+
+    Q_INVOKABLE void setLow(int lead, double low)
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        if (m_alarmModels.contains(leadType)) {
+            m_alarmModels[leadType].setLow(low);
+        }
+    }
+
+    Q_INVOKABLE void setHigh(int lead, double high)
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        if (m_alarmModels.contains(leadType)) {
+            m_alarmModels[leadType].setHigh(high);
+        }
+    }
+
+    Q_INVOKABLE QVariant getModelRange(int lead) const
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        if (m_alarmModels.contains(leadType)) {
+            double low = m_alarmModels[leadType].low();
+            double high = m_alarmModels[leadType].high();
+            return QVariant::fromValue(QPair<double, double>(low, high));
+        }
+        return QVariant();
+    }
+
+    Q_INVOKABLE QVariantList getLowRangeData(int lead) const
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        QVariantList rangeData;
+        if (m_alarmModels.contains(leadType)) {
+            QList<double> lowRange = m_alarmModels[leadType].getLowRangeData();
+            for (double val : lowRange) {
+                rangeData.append(val);
+            }
+        }
+        return rangeData;
+    }
+
+    Q_INVOKABLE QVariantList getHighRangeData(int lead) const
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        QVariantList rangeData;
+        if (m_alarmModels.contains(leadType)) {
+            QList<double> highRange = m_alarmModels[leadType].getHighRangeData();
+            for (double val : highRange) {
+                rangeData.append(val);
+            }
+        }
+        return rangeData;
+    }
+
+    // Function to get the index of the low value
+    Q_INVOKABLE int getLowIndex(int lead) const
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        if (m_alarmModels.contains(leadType)) {
+            return m_alarmModels[leadType].lowIndex();
+        }
+        return -1; // Return invalid index if the lead is not found
+    }
+
+    // Function to get the index of the high value
+    Q_INVOKABLE int getHighIndex(int lead) const
+    {
+        ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(lead);
+        if (m_alarmModels.contains(leadType)) {
+            return m_alarmModels[leadType].highIndex();
+        }
+        return -1; // Return invalid index if the lead is not found
+    }
+
+private:
+    QMap<ECG_LEAD_TYPE, StAlarmModel> m_alarmModels;
+};
+
+#endif // ALARMRANGE_ST

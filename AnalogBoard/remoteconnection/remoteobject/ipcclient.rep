@@ -1,0 +1,46 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+
+class IpcAnalogBoards
+{
+    // Receive from Server
+    PROP(bool   Initialized);
+    PROP(RepDeviceSetting   DeviceSetting);
+    PROP(RepPatientSetting  PatientSetting);
+    PROP(RepNibpSetting     NibpSetting);
+    PROP(RepEcgSetting      EcgSetting);
+    PROP(RepSpo2Setting     Spo2Setting);
+    PROP(RepRespSetting     RespSetting);
+    PROP(RepGasSetting     GasSetting);
+
+
+    // Send to Server
+    SLOT(void sendDeviceSetting  (RepDeviceSetting  value));
+    SLOT(void sendNibpRtcpData (RepNibpRtcpResult  value));
+    SLOT(void sendNibpData     (RepNibpResult      value));
+    SLOT(void sendNibpSetting  (RepNibpSetting     value));
+    SLOT(void sendEcgFlag      (RepEcgFlag         value));
+   // SLOT(void sendEcgData      (RepEcg             value));
+  //  SLOT(void sendEcgV26Data   (RepEcgV26          value));
+    SLOT(void sendEcgRowIIData (RepEcgRawChosen    value));
+    SLOT(void sendEcgRowData   (RepEcgRaw          value));
+    SLOT(void sendEcgData      (RepEcgResult       value));
+    SLOT(void sendRespData     (RepRespResult      value));
+    SLOT(void sendRespParamData     (RepRespParamResult      value));
+    SLOT(void sendRespFlag      (RepRespFlag         value));
+    SLOT(void sendTempData     (RepTempResult      value));
+    SLOT(void sendIbp1Data     (RepIbp             value));
+    SLOT(void sendIbp2Data     (RepIbp             value));
+    SLOT(void sendIbp3Data     (RepIbp             value));
+    SLOT(void sendIbp4Data     (RepIbp             value));
+    SLOT(void sendCoData       (RepCo              value));
+    SLOT(void sendRainbowData  (RepRainbow         value));
+    SLOT(void sendSpO2SignalData(RepSpO2Result      value));
+    SLOT(void sendSpO2ParamData (RepSpO2ParamResult value));
+    SLOT(void sendGasData      (RepGas       value));
+    SLOT(void sendGasParamData (RepGasParamResult  value));
+    SLOT(void sendBfaData      (RepBfa             value));
+
+};

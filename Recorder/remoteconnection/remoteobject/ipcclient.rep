@@ -1,0 +1,46 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+//DataTransferSMN
+class IpcRecorder
+{
+    // Receive from Server
+    PROP(bool               Initialized);
+    PROP(RepDeviceSetting   DeviceSetting);
+    PROP(RepPatientSetting  PatientSetting);
+    PROP(RepRecorderSetting RecorderSetting);
+    PROP(RepNIBPListSetting NIBPListSetting);
+    PROP(RepEcgResult       EcgResult);
+    PROP(RepEcgParamResult  EcgParamResult);
+    PROP(RepEcgSetting      EcgSetting);
+    PROP(RepSpO2Result      SpO2Result);
+    PROP(RepSpO2ParamResult SpO2ParamResult);
+    PROP(RepSpo2Setting     Spo2Setting);
+    PROP(RepNibpResult      NibpResult);
+    PROP(RepNibpSetting     NibpSetting);
+    PROP(RepRespResult      RespResult);
+    PROP(RepRespParamResult RespParamResult);
+    PROP(RepRespSetting     RespSetting);
+    PROP(RepTempResult      TempResult);
+    PROP(RepTempSetting     TempSetting);
+    PROP(RepIbpSignalResult Ibp1Result);
+    PROP(RepIbpParamResult  Ibp1ParamResult);
+    PROP(RepIbpSetting      Ibp1Setting);
+    PROP(RepIbpSignalResult Ibp2Result);
+    PROP(RepIbpParamResult  Ibp2ParamResult);
+    PROP(RepIbpSetting      Ibp2Setting);
+    PROP(RepGasResult       GasData);
+    PROP(RepGasParamResult  GasParamData);
+    PROP(RepDBCom           DBCom);
+
+
+
+    // Send to Server
+    SLOT(void sendDeviceSetting(RepDeviceSetting  value));
+    SLOT(void sendRecorderSetting (RepRecorderSetting value));
+    SLOT(void sendNIBPListSetting (RepNIBPListSetting value));
+
+
+
+};

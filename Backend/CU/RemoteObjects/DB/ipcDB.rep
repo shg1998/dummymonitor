@@ -1,0 +1,34 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+
+
+//Server
+class IpcDB
+{
+    // Send to DB
+    PROP(bool                 Initialized     );
+    PROP(RepDBCom             DBCom);
+    PROP(RepDeviceSetting     DeviceSetting   );
+    PROP(RepPatientSetting    PatientSetting  );
+    PROP(RepNibpResult        NibpResult      );
+    PROP(RepRespResult        RespResult      );
+    PROP(RepRespParamResult   RespParamResult);
+    PROP(RepTempResult        TempResult      );
+    PROP(RepEcgResult         EcgResult       );
+    PROP(RepEcgParamResult    EcgParamResult  );
+    PROP(RepSpO2Result        SpO2Result      );
+    PROP(RepSpO2ParamResult   SpO2ParamResult );
+    PROP(RepIbpSignalResult         Ibp1Result      );
+    PROP(RepGasResult         GasResult       );
+    PROP(RepGasParamResult    GasParamResult  );
+    PROP(RepAlarmResult       AlarmResult     );
+
+    // Receive from client(DB). this functions is pure virtual and must be override in ipcDB.cpp
+    SLOT(void sendDBCom       (RepDBCom          value));
+    SLOT(void sendPatientSetting (RepPatientSetting value));
+    SLOT(void sendPatientList (RepPatientList value));
+
+};
+

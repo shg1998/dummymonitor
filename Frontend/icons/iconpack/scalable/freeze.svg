@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 24.1.1, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 512 512" style="enable-background:new 0 0 512 512;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:none;stroke:#221E20;stroke-width:56.1676;stroke-linejoin:round;stroke-miterlimit:10;}
+	.st1{fill:#221E20;}
+</style>
+<g>
+	<path class="st0" d="M477.4,114.5c-55.6-23.6-134-38.5-220.7-38.5c-87.6,0-166.5,14.9-222.1,39c-0.3,0.8-6.5,2.5-6.5,2.5v138.5
+		v90.7v47.5c0,0,6.7,2.2,6.5,3.1c55.6,23.6,134,38.5,220.7,38.5c87.6,0,166.5-14.9,222.1-39c0.3-0.8,6.5-2.5,6.5-2.5v-47.5v-90.7
+		V117.6C483.9,117.6,477.2,115.4,477.4,114.5z"/>
+	<line class="st0" x1="255.9" y1="186.2" x2="255.9" y2="330.2"/>
+	<path class="st1" d="M103.4,322.9V193.2c0-8.1,9.5-12.4,15.4-7l73.3,64.9c4.2,3.7,4.2,10.1,0,14L118.8,330
+		C112.6,335.3,103.4,331.1,103.4,322.9z"/>
+	<path class="st1" d="M406.7,193.2v129.7c0,8.1-9.5,12.4-15.4,7l-73.3-64.9c-4.2-3.7-4.2-10.1,0-14l73.3-64.9
+		C397.1,180.8,406.7,185.3,406.7,193.2z"/>
+</g>
+</svg>

@@ -1,0 +1,15 @@
+<RCC>
+    <qresource prefix="/ssl">
+        <file>RemoteConnection/RemoteClient/Secure/cert/Client_Crt.pem</file>
+        <file>RemoteConnection/RemoteClient/Secure/cert/Clinet_Key.key</file>
+        <file>RemoteConnection/RemoteClient/Secure/cert/Server_ca.pem</file>
+    </qresource>
+    <qresource prefix="/Fonts">
+        <file>Text/Font/Roboto20.fnt</file>
+        <file>Text/Font/Roboto20_0.png</file>
+    </qresource>
+    <qresource prefix="/splash">
+        <file alias="company-logo.svg">../Frontend/icons/iconpack/about/company-logo.svg</file>
+        <file alias="Ubuntu_Condensed.ttf">../Frontend/fonts/Ubuntu_Condensed.ttf</file>
+    </qresource>
+</RCC>

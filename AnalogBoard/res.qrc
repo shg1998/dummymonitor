@@ -1,0 +1,19 @@
+<RCC>
+    <qresource prefix="/cert">
+        <file>remoteconnection/remoteclient/Secure/cert/Server_ca.pem</file>
+        <file>remoteconnection/remoteclient/Secure/cert/Clinet_Key.key</file>
+        <file>remoteconnection/remoteclient/Secure/cert/Client_Crt.pem</file>
+    </qresource>
+    <qresource prefix="/demofiles">
+        <file>demofiles/demo_temp.txt</file>
+        <file>demofiles/demo_resp_RepRespResultBuffer.txt</file>
+        <file>demofiles/demo_resp_param.txt</file>
+        <file>demofiles/demo_rainbowWaveform_trimmed_by_value_index.txt</file>
+        <file>demofiles/demo_rainbowRawData_param.txt</file>
+        <file>demofiles/demo_ibp1_RepIbpBuffer_selected_lines.txt</file>
+        <file>demofiles/demo_ecg_RepEcgRawChosenBuffer_Clean_selected.txt</file>
+        <file>demofiles/demo_ecg_RepEcgRawBuffer_Clean_selected.txt</file>
+        <file>demofiles/demo_ecg_RepEcgFlag_Clean_selected.txt</file>
+        <file>demofiles/demo_ecg_RepEcgResultBuffer_Clean_selected.txt</file>
+    </qresource>
+</RCC>

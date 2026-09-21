@@ -1,0 +1,16 @@
+<RCC>
+    <qresource prefix="/cert">
+        <file>remoteconnection/remoteclient/Secure/cert/Server_ca.pem</file>
+        <file>remoteconnection/remoteclient/Secure/cert/Clinet_Key.key</file>
+        <file>remoteconnection/remoteclient/Secure/cert/Client_Crt.pem</file>
+    </qresource>
+    <qresource prefix="/sound">
+        <file>medium.wav</file>
+        <file>low.wav</file>
+        <file>high.wav</file>
+        <file>medium_.wav</file>
+        <file>low_.wav</file>
+        <file>high_.wav</file>
+        <file>cylindrical-wrench-bell-2-170504_1501-46956.mp3</file>
+    </qresource>
+</RCC>

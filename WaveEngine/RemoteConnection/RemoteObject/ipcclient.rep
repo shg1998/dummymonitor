@@ -1,0 +1,45 @@
+#include <QtCore>
+#include "rep_ipcGlobal_merged.h"
+
+//UI
+class IpcUiS
+{
+    // Receive from Server
+    PROP(bool               Initialized);
+    PROP(RepStatusService   StatusService);
+
+    PROP(RepEcgResult       EcgResult);
+    PROP(RepSpO2Result      SpO2Result);
+    PROP(RepRespResult      RespResult);
+    PROP(RepIbpSignalResult       Ibp1Result);
+    PROP(RepIbpSignalResult       Ibp2Result);
+    PROP(RepIbpSignalResult       Ibp3Result);
+    PROP(RepIbpSignalResult       Ibp4Result);
+    PROP(RepGasResult       GasData);
+
+    PROP(RepEcgSetting       EcgSetting);
+    PROP(RepSpo2Setting      Spo2Setting);
+    PROP(RepRespSetting      RespSetting);
+    PROP(RepIbpSetting       Ibp1Setting);
+    PROP(RepIbpSetting       Ibp2Setting);
+    PROP(RepIbpSetting       Ibp3Setting);
+    PROP(RepIbpSetting       Ibp4Setting);
+    PROP(RepGasSetting       GasSetting);
+
+
+    PROP(RepEcgParamResult   EcgParamResult);
+    PROP(RepRainbow          Rainbow);
+    PROP(RepEcgFlag          EcgFlag);
+    PROP(RepRespFlag         RespFlag);
+    PROP(RepIbpParamResult   Ibp1ParamResult);
+    PROP(RepIbpParamResult   Ibp2ParamResult);
+    PROP(RepGasParamResult   GasParamData);
+
+    PROP(RepLayout           Layout);
+
+
+
+
+    // Send to Server
+
+};

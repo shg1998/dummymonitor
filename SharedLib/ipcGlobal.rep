@@ -1,0 +1,788 @@
+#include <QtCore>
+#include "types.h"
+
+// @nosql
+POD RepStatusService(qint64 timestamp,
+                     QMap<QString, QString> serviceIDs
+                     );
+// @nosql
+POD RepDeviceSetting(qint64 timestamp,
+                     bool demo,
+                     QMap<QString, QString> infoAlarm,
+                     QMap<QString, QString> infoAnalogBoards,
+                     QMap<QString, QString> infoNetwork,
+                     QMap<QString, QString> infoDB,
+                     QMap<QString, QString> infoSignalProc,
+                     QMap<QString, QString> infoUI,
+                     QMap<QString, QString> infoRec,
+                     QMap<QString, QString> info
+                     );
+
+
+POD RepPatientSetting(qint64 id,
+                      qint64 timestamp,
+                      int bedNo,
+                      int roomNo,
+                      QString patientNo,
+                      int gender,
+                      int category,
+                      QString dOB,
+                      QString firstName,
+                      QString lastName,
+                      float height,
+                      float weight,
+                      int status,
+                      int bloodType,
+                      QDateTime timeDischarge,
+                      QDateTime isDelete
+                      );
+// @nosql
+POD RepNibpRtcpResult(qint64 timestamp,
+                      int pressure,
+                      int cufError,
+                      int status
+                      );
+
+// @nosql
+POD RepNibpResult(
+        qint64 pId,
+        qint64 timestamp,
+        int moduleStatus,
+        int msgError,
+        int sys,
+        int dia,
+        int map,
+        int pulseRate,
+        int patientMode,
+        int initialPressure,
+        QDateTime nextTime
+        );
+// @nosql
+POD RepNibpSetting(qint64 timestamp,
+                   bool isModuleActive,
+                   int unit,
+                   int interval,
+                   int intervalAutoTime,
+                   int initialPressure,
+                   int displayFormat,
+                   int startMode,
+                   int state,
+                   int venipuncture,
+                   bool displayPR,
+                   bool endTone,
+                   bool showPr,
+                   bool flothingWindow,
+                   bool showHistory,
+                   QString color,
+                   int timeout
+                   );
+
+// @nosql
+POD RepEcg(qint64 timestamp,
+           QVector<QVector<ECG_DATA_TYPE>> ecgSignal
+           );
+// @nosql
+POD RepEcgFlag(qint64 timestamp,
+               quint8 wireType,
+               bool isWire10,
+               quint8 gain,
+               bool check_RF,    //flag2
+               bool check_LL,    //flag1
+               bool check_RA,    //flag1
+               bool check_LA,    //flag1
+               bool check_C1,    //flag2
+               bool check_C2,    //LeadOffV26
+               bool check_C3,    //LeadOffV26
+               bool check_C4,    //LeadOffV26
+               bool check_C5,    //LeadOffV26
+               bool check_C6,    //LeadOffV26
+               bool check_LEADS, //flag1
+               bool beat,        //flag2
+               bool asystole,    //flag1
+               bool signalWeak,  //flag1
+               bool noCable     //flag1
+               );
+// @nosql
+POD RepEcgV26(qint64 timestamp,
+              QVector<QVector<ECG_DATA_TYPE>> ecgV26Signal
+              );
+// @nosql
+POD RepEcgRawChosen(qint64 timestamp,
+                    QVector<ECG_RAWDATA_TYPE> ecgRawSignal);
+
+// @nosql
+POD RepEcgRaw(qint64 timestamp,
+              QVector<QVector<ECG_RAWDATA_TYPE>> ecgRawSignal
+              );
+
+// @nosql
+POD RepRespResult(
+        qint64 pId,
+        qint64 timestamp,
+        QVector<RESP_DATA_TYPE> respData
+        );
+
+// @nosql
+POD RepRespParamResult(
+        qint64 pId,
+        qint64 timestamp,
+        quint8 respRate,
+        quint8 apnea
+        );
+
+// @nosql
+POD RepRespFlag(qint64 timestamp,
+                bool beat,
+                bool checkLead
+                );
+
+// @nosql
+POD RepTempResult(
+        qint64 pId,
+        qint64 timestamp,
+        float t2,
+        float t1,
+        float td
+        );
+
+// @nosql
+POD RepHrParameter(qint64 timestamp,
+                   quint16 heartRate
+                   );
+
+// @nosql
+POD RepIbp( qint64 pId,
+            qint64 timestamp,
+            QVector<IBP_DATA_TYPE> ibpData
+            );
+
+// @nosql
+POD RepCo( qint64 pId,
+           qint64 timestamp,
+           QVector<CO_DATA_TYPE> tbData,
+           QVector<CO_DATA_TYPE> tiData
+           );
+
+// @nosql
+POD RepRainbow( qint64 pId,
+                qint64 timestamp,
+                QVector<SPO2_DATA_TYPE> signalData,
+                quint16 spo2,                     //0
+                quint16 pr,                       //1
+                quint16 pi,                       //2
+                quint16 exceptions1,              //3
+                quint16 sensorType,               //4
+                quint16 waveformMode,             //5
+                quint16 exceptions2,              //7
+                quint16 productID,                //9
+                quint16 dspFirmware,              //10
+                quint16 mcuFirmware,              //11
+                quint16 hwRevision,               //12
+                quint16 sensorFailure,            //13
+                quint16 boardMode,                //14
+                quint16 waveform01,               //15
+                quint16 waveform23,               //16
+                quint16 waveform45,               //17
+                quint16 averagingTime,            //18
+                quint16 algorithmMode,            //19
+                quint16 pvi,                      //20
+                quint16 alarmSpo2,                //21
+                quint16 exceptions3_1,            //22
+                quint16 exceptions3_2,            //23
+                quint16 hostConfigurableFeatures, //25
+                quint16 diagnosticFailureCode,    //61
+                quint16 boardFailureCode         //62
+                );
+
+// @nosql
+POD RepGas( qint64 pId,
+            qint64 timestamp,
+            QVector<float> co2Data,
+            QVector<float> n2oData,
+            QVector<float> aa1Data,
+            QVector<float> aa2Data,
+            QVector<float> o2Data
+            );
+
+// @nosql
+POD RepGasResult( qint64 pId,
+                  qint64 timestamp,
+                  QVector<Gas_DATA_TYPE> Data,
+                  int autoscale
+                  );
+
+// @nosql
+POD RepGasParamResult( qint64 pId,
+                       qint64 timestamp,
+                       quint8 status,
+                       float  inspvals_co2,
+                       float  inspvals_n2O,
+                       float  inspvals_aa1,
+                       float  inspvals_aa2,
+                       float  inspvals_o2,
+                       float  expvals_co2,
+                       float  expvals_n2O,
+                       float  expvals_aa1,
+                       float  expvals_aa2,
+                       float  expvals_o2,
+                       float  momVals_co2,
+                       float  momVals_n2O,
+                       float  momVals_aa1,
+                       float  momVals_aa2,
+                       float  momVals_o2,
+                       quint8 respiratoryrate,
+                       quint8 timesincelastbreath,
+                       quint8 primaryagentID,
+                       quint8 secondaryagentID,
+                       float  atmpressure,
+                       quint8 sensormoderegister,
+                       quint8 o2compensationconc,
+                       quint8 sensorerrorregister,
+                       quint8 adapterstatusregister,
+                       quint8 datavalidregister,
+                       quint8 nobreathstimeoutvalue,
+                       quint8 sensorconfigregister0,
+                       quint8  sensorhwrev,
+                       quint16 sensorswrev,
+                       quint8 sensorconfigregister1,
+                       quint8 commprotocolrev,
+                       int  servicestatusregister,
+                       bool isSidestream
+                       );
+// @nosql
+POD RepGasSetting(
+        qint64 timestamp,
+        bool isModuleActive,
+        int co2Unit,
+        int sweep,
+        int scale,
+        int waveform,
+        int compensate,
+        int o2Compensate,
+        int N2oCompensate,
+        int gasUnit,
+        int agent,
+        int workMode,
+        int fillSignal,
+        int apneaDelay,
+        bool zero
+        );
+
+// @nosql
+POD RepBfa( qint64 pId,
+            qint64 timestamp,
+            quint32 csmSerialNo,
+            quint8 protocolVersion,
+            quint8 csiVersion,
+            quint16 deviceTime,
+            quint8 blockStatus,
+            quint8 eventNumber,
+            quint8 eventType,
+            quint8 csi,
+            quint8 bs,
+            quint8 sqi,
+            quint8 blackImp,
+            quint8 whiteImp,
+            quint8 emg,
+            quint8 batteryVoltage,
+            quint8 alarmHigh,
+            quint8 alarmLow,
+            QVector<quint8> eeg
+            );
+
+// @nosql
+POD RepBfaSetting(
+        qint64 timestamp,
+        bool isModuleActive
+        );
+
+// @nosql
+POD RepEcgResult( qint64 pId,
+                  qint64 timestamp,
+                  int gain,
+                  QVector<QVector<ECG_DATA_TYPE>> ecgSignal,
+                  int heartRateDemo
+                  );
+
+// @nosql
+POD RepSpO2Result( qint64 pId,
+                   qint64 timestamp,
+                   qint64 counter,
+                   QVector<quint8> signalData
+                   );
+
+// @nosql
+POD RepSpO2ParamResult( qint64 pId,
+                        qint64 timestamp,
+                        float spo2,
+                        float pr,
+                        float pi,
+                        float pvi,
+                        int sensorType,
+                        int sensorFailure
+                        );
+
+// @nosql
+POD RepIbpSetting(qint64 timestamp,
+                  bool isModuleActive,
+                  bool enable,
+                  int label,
+                  int sweep,
+                  int filter,
+                  int calibValue,
+                  int unit,
+                  int highScale,
+                  int lowScale,
+                  int sign,
+                  bool ppvMeasurement,
+                  bool alwaysAutoScale,
+                  bool artCathDisconnectALM,
+                  bool grid,
+                  bool calib,
+                  bool zero,
+                  bool adjustScale,
+                  QString color,
+                  bool showPr,
+                  float calibCoeff
+                  );
+
+// @nosql
+POD RepIbpResult( qint64 pId,
+                  qint64 timestamp,
+                  QVector<quint8> signalData,
+                  int sys,
+                  int dia,
+                  int mean,
+                  int ppv,
+                  int rtoR,
+                  quint8 msgFlag,
+                  quint8 msgZero,
+                  quint8 msgCalib,
+                  quint8 msgAdjustScale,
+                  bool beatSet,
+                  int adjustHighScale,
+                  int adjustLowScale,
+                  float adjustCalibCoeff
+                  );
+
+// @nosql
+POD RepIbpSignalResult( qint64 pId,
+                        qint64 timestamp,
+                        QVector<quint8> ibpData
+                        );
+// @nosql
+POD RepIbpParamResult( qint64 pId,
+                       qint64 timestamp,
+                       int sys,
+                       int dia,
+                       int mean,
+                       int ppv,
+                       int rtoR,
+                       quint8 msgFlag,
+                       quint8 msgZero,
+                       quint8 msgCalib,
+                       quint8 msgAdjustScale,
+                       bool beatSet,
+                       int adjustHighScale,
+                       int adjustLowScale,
+                       float adjustCalibCoeff
+                       );
+
+// @nosql
+POD RepEcgSetting(qint64 timestamp,
+                  bool isModuleActive,
+                  int lead,
+                  int gain,
+                  int sweep,
+                  int filter,
+                  int wire,
+                  int source,
+                  bool paceDetect,
+                  bool calib,
+                  int analysisMode,
+                  bool smartLead,
+                  int relearn,
+                  QString color,
+                  int stShift,
+                  int isoShift,
+                  bool stAnalyze
+                  );
+
+// @nosql
+POD RepEcgParamResult( qint64 pId,
+                       qint64 timestamp,
+                       int heartRate,
+                       bool beatSet,
+                       int analysisLead,
+                       bool learningEcg,
+                       QMap<int, bool> leadOff,
+                       QMap<int, bool> arrhythmia,
+                       QMap<int, int> arrPerMinValue,
+                       QMap<int, float> stValue,
+                       QVector<QVector<int>> stBeatTemplate
+                       );
+
+// @nosql
+POD RepSpo2Setting(qint64 timestamp,
+                   bool isModuleActive,
+                   int averageTime,
+                   int sensivityMode,
+                   int fastMode,
+                   int displayFormat,
+                   int plethSweep,
+                   int prSource,
+                   QString color
+                   //    int qrsVolume,
+                   );
+
+// @nosql
+POD RepRespSetting(qint64 timestamp,
+                   bool isModuleActive,
+                   int lead,
+                   int gain,
+                   int sweep,
+                   bool showApena,
+                   QString color
+                   );
+
+// @nosql
+POD RepTempSetting(qint64 timestamp,
+                   bool isModuleActive,
+                   int t1Label,
+                   int t2Label,
+                   int unit,
+                   int displayMode,
+                   bool showTD,
+                   QString color
+                   );
+
+// @nosql
+POD RepSMMFlag(qint64 timestamp,
+               quint8 flag2,
+               quint8 flag1,
+               quint8 flag3,
+               quint8 flag4,
+               quint8 leadOffV26
+               );
+// @nosql
+POD RepAlarmEcgSetting(qint64 timestamp,
+                       //ECG
+                       QMap<int, int> level,        //priority
+                       QMap<int, bool> enable,      //on|off
+                       QMap<int, bool> alarmOutput, //on|off
+                       int asystoleDelay,
+                       int vTachPvcs,
+                       int vTachRate,
+                       int vBradyPvcs,
+                       int vBradyRate,
+                       int multiformWindow,
+                       int pvcPerMinCount,
+                       int extremeTachyRate,
+                       int extremeBradyRate,
+                       int tachyRate,
+                       int bradyRate,
+                       int pausePerMinCount,
+                       float pauseThreshold,
+                       int aFibIrrEndTime,
+                       int stAlarmDelay,
+                       QMap<int, float> stLimitHigh,
+                       QMap<int, float> stLimitLow
+                       );
+
+// @nosql
+POD RepAlarmNibpSetting(qint64 timestamp,
+                        //NIBP
+                        bool nibpRecord,
+                        QMap<int, int> level,
+                        QMap<int, bool> enable,
+                        float nibpSYSLow,
+                        float nibpSYSHigh,
+                        float nibpDIALow,
+                        float nibpDIAHigh,
+                        float nibpMAPLow,
+                        float nibpMAPHigh
+                        );
+
+// @nosql
+POD RepAlarmSpo2Setting(qint64 timestamp,
+                        //SPO2
+                        bool spo2Record,
+                        QMap<int, int> level,
+                        QMap<int, bool> enable,
+                        float spo2Low,
+                        float spo2High
+                        );
+
+// @nosql
+POD RepAlarmIbpSetting(qint64 timestamp,
+                       QMap<int, int> level,
+                       bool ibpRecord,
+                       QMap<int, bool> enable,
+                       float ibpSYSLow,
+                       float ibpSYSHigh,
+                       float ibpDIALow,
+                       float ibpDIAHigh,
+                       float ibpMEANLow,
+                       float ibpMEANHigh
+                       );
+
+// @nosql
+POD RepAlarmTempSetting(qint64 timestamp,
+                        //Temp
+                        QMap<int, int> level,
+                        bool tempRecord,
+                        QMap<int, bool> enable,
+                        float tempT1Low,
+                        float tempT1High,
+                        float tempT2Low,
+                        float tempT2High,
+                        float tempDTLow,
+                        float tempDTHigh
+                        );
+
+// @nosql
+POD RepAlarmRespSetting(qint64 timestamp,
+                        //Resp
+                        bool respRecord,
+                        QMap<int, int> level,
+                        QMap<int, bool> enable,
+                        float respLow,
+                        float respHigh,
+                        int apneaDelay
+                        );
+
+// @nosql
+POD RepAlarmGasSetting(qint64 timestamp,
+                       //GAS
+                       QMap<int, int> level,
+                       QMap<int, bool> enable,
+                       float etCo2Low,
+                       float etCo2High,
+                       float fiCo2High,
+                       float awRRLow,
+                       float awRRHigh,
+                       int apneaDelay
+                       );
+// @nosql
+POD RepAlarmBfaSetting(qint64 timestamp,
+                       //Bfa
+                       QMap<int, int> level,
+                       QMap<int, bool> enable,
+                       float bfaLow,
+                       float bfaHigh
+                       );
+
+// @nosql
+POD RepAlarmResult(qint64 pId,
+                   qint64 timestamp,
+                   QList<QMap<int, QVariant>> boxItem,
+                   QList<QMap<int, QVariant>> activeAlarm,
+                   int response,
+                   int tagColor,
+                   bool isPauseButton,
+                   int pauseIcon
+                   //bool deactivateAudioPauseButton
+                   );
+
+// @nosql
+POD RepAlarmSetting(qint64 timestamp,
+                    //bool alarmOff,
+                    bool alarmPause,
+                    //                    bool audioOff,
+                    //                    bool audioPause,
+                    bool acknowledge,
+                    int reminderStatus,
+                    int reminderInterval,
+                    int pauseState,
+                    int pauseInterval
+                    );
+
+// @nosql
+POD RepNetworkSetting(qint64 timestamp,
+                      QString name,
+                      int ipMethod,
+                      int portocol,
+                      int type,
+                      int portUDP,
+                      int portTCP,
+                      QString ip,
+                      QString gateway,
+                      QString mac,
+                      QString subnetMask,
+                      bool onLink,
+                      QString ipCentral,
+                      QString ssid,
+                      QString apName,
+                      QString apPass,
+                      QMap<QString, QVariant> interface,
+                      bool enabel,
+                      bool isCentral
+                      );
+
+// @nosql
+POD RepNetworkResult(qint64 timestamp,
+                     int status,
+                     QList<QMap<QString, QVariant>> interface,
+                     QList<QMap<QString, QVariant>> iwlist,
+                     QVariantList firewall
+                     );
+
+// @nosql
+POD RepFirewallSetting(qint64 timestamp,
+                       int port,
+                       bool isInbound,
+                       bool isOutbound
+                       );
+// @nosql
+POD RepWifiSetting(qint64 timestamp,
+                   QString ssid,
+                   QString password
+                   );
+
+// @nosql
+POD RepRecorderSetting(qint64 timestamp,
+                       int enabled,
+                       bool start,
+                       bool stop,
+                       QString date,
+                       QString time,
+                       int waveform1,
+                       int waveform2,
+                       int waveform3,
+                       int recTime,
+                       int recDelay,
+                       int recSweep,
+                       int periodicInterval
+                       );
+// @nosql
+POD RepNIBPListSetting(
+        qint64 timestamp,
+        int dummy
+        );
+
+// @nosql
+POD RepPrph(
+        int acplug,
+        int batteryValue,
+        int brightnessValue,
+        int shutDown,
+        int reboot,
+        int cpuTemp,
+        int cpuTime
+        );
+// @nosql
+POD RepVolume(
+        qint64 timestamp,
+        int keyVolume,
+        int alarmVolume,
+        int beatVolume,
+        int timepieceVolume
+
+        );
+// @nosql
+POD RepNotifier(
+        qint64 timestamp,
+        int target,
+        int alarmSound,
+        int alarmLed,
+        int alarmRemnderStatus,
+        int alarmInterval
+        );
+// @nosql
+POD RepDBCom(
+        qint64 timestamp,
+        int target,
+        QDateTime currentTime,
+        QDateTime startTimeLine,
+        QDateTime endTimeLine,
+        QDateTime startPacket,
+        QDateTime endPacket,
+        int interval,
+        QVariantList model,
+        QString requestType,
+        int selectedEcgLead,
+        QVariantList trendEventSignal
+        );
+// @nosql
+POD RepPatientList(
+        qint64 timestamp,
+        QVariantList patientList,
+        );
+// @fk:pId->patientsetting.id
+POD RepTTrend(
+        qint64 pId,
+        qint64 timestamp,
+
+        int hr,
+        int spo2,
+        int nibpSys,
+        int nibpDia,
+        int nibpMean,
+        qint64 nibpTime,
+        int nibpMsgError,
+        int nibpModuleStatus,
+        int nibpPulseRate,
+        int rr,
+        int rrSource,
+        int pr,
+        int prSource,
+        int ibp1Sys,
+        int ibp1Dia,
+        int ibp1Mean,
+        int ibp1Label,
+        int ibp1Ppv,
+        float t1,
+        float t2,
+        float etCo2,
+        float fiCo2
+        );
+// @fk:pId->patientsetting.id
+POD RepTrendEventSignal(
+        qint64 pId,
+        qint64 timestamp,
+        QString alarmMsg,
+        int mainSignal,
+        QVector<QVector<ECG_DATA_TYPE>> ecgData,
+        QVector<SPO2_DATA_TYPE> signalData,
+        QVector<RESP_DATA_TYPE> respData,
+        QVector<Gas_DATA_TYPE> gasData,
+        QVector<quint8> ibpData
+        );
+// @fk:pId->patientsetting.id
+POD RepDisclosure(
+        qint64 pId,
+        qint64 timestamp,
+        QVector<QVector<ECG_DATA_TYPE>> ecgData,
+        QVector<SPO2_DATA_TYPE> spo2Data,
+        QVector<RESP_DATA_TYPE> respData,
+        QVector<quint8> ibpData,
+        QVector<Gas_DATA_TYPE> gasData
+        );
+// @nosql
+POD RepLayout(
+        qint64 timestamp,
+        int signalStart,
+        int signalStop,
+        int signalReset,
+        bool signalFreeze,
+        int chartWidth,
+        int cellWidth,
+        int chartHeight,
+        int currentPage,
+        int countSignal,
+        int boxHeightEcg,
+        int boxHeightSpo2,
+        int boxHeightResp,
+        int boxHeightGas,
+        int boxHeightIBP1,
+        int boxHeightIBP2
+        );
+// @nosql
+POD RepTimerSetting(qint64 timestamp,
+                    int timerType,
+                    int direction,
+                    int hours,
+                    int minutes,
+                    int seconds,
+                    int timerReminderVolume
+                    );

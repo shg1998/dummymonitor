@@ -1,0 +1,250 @@
+#include <QtCore>
+#include "global.h"
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepNibp(
+        int timestamp,
+        int sys,
+        int dia,
+        int map,
+        bool state
+        );
+
+//Analog Boards => SigProc
+POD RepEcg(
+        int timestamp,
+        QVector<QVector<ECG_DATA_TYPE>> EcgSignal,
+        ECG_DATA_TYPE EcgFlag2,
+        );
+
+//Analog Boards => SigProc
+POD RepEcgV26(
+        int timestamp,
+        QVector<QVector<ECG_DATA_TYPE>> EcgV26Signal,
+        ECG_DATA_TYPE EcgV26Flag,
+        );
+//Analog Boards => SigProc
+POD RepEcgRawII(
+        int timestamp,
+        QVector<ECG_RAWDATA_TYPE> EcgRawSigII
+        );
+
+//Analog Boards => SigProc
+POD RepEcgRaw(
+        int timestamp,
+        QVector<QVector<ECG_RAWDATA_TYPE>> EcgRawSignal,
+        );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepResp(
+        int timestamp,
+        QVector<RESP_DATA_TYPE> RespData
+        );
+
+//Analog Boards => SigProc
+POD RepERTParameter(
+        int timestamp,
+        quint16  HeartRate,
+        quint8   EcgFlag1,
+        quint8   EcgFlag3,
+        quint8   RespRate,
+        quint8   Apnea,
+        quint16  T2,
+        quint16  T1
+        );
+
+//SigProc => UI
+POD RepHRParameter(
+        int timestamp,
+        quint16  HeartRate,
+        );
+
+//SigProc => UI
+POD RepRRParameter(
+        int timestamp,
+        quint8   RespRate,
+        );
+
+//SigProc => UI
+POD RepTemp(
+        int timestamp,
+        quint16  T2,
+        quint16  T1
+        );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepIBP(
+        int timestamp,
+        QVector<IBP_DATA_TYPE> IBPData,
+
+
+        );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepCO(
+        int timestamp,
+        QVector<CO_DATA_TYPE> TBData,
+        QVector<CO_DATA_TYPE> TIData
+        );
+
+//Analog Boards => SigProc
+POD RepRainbow(
+        int timestamp,
+        QVector<SPO2_DATA_TYPE>  SignalData,
+        quint16  Spo2,//0
+        quint16  PR,//1
+        quint16  PI,//2
+        quint16  Exceptions1,//3
+        quint16  SensorType,//4
+        quint16  WaveformMode,//5
+        quint16  Exceptions2,//7
+        quint16  ProductID,//9
+        quint16  DSPFirmware,//10
+        quint16  MCUFirmware,//11
+        quint16  HWRevision,//12
+        quint16  SensorFailure,//13
+        quint16  BoardMode,//14
+        quint16  Waveform01,//15
+        quint16  Waveform23,//16
+        quint16  Waveform45,//17
+        quint16  AveragingTime,//18
+        quint16  AlgorithmMode,//19
+        quint16  Pvi,//20
+        quint16  AlarmSpo2,//21
+        quint16  Exceptions3_1,//22
+        quint16  Exceptions3_2,//23
+        quint16  HostConfigurableFeatures,//25
+        quint16  DiagnosticFailureCode,//61
+        quint16  BoardFailureCode,//62
+        );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepIrma(
+        int timestamp,
+        quint8  Id,
+        quint8  Status,
+        quint16 CO2,
+        quint16 N2O,
+        quint16 AA1,
+        quint16 AA2,
+        quint16 O2,
+        QVector<IRMA_DATA_TYPE> SlowData,
+        );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepBFA(
+        int timestamp,
+        quint32 CSMserialNo,
+        quint8  ProtocolVersion,
+        quint8  CSIversion,
+        quint16 DeviceTime,
+        quint8  BlockStatus,
+        quint8  EventNumber,
+        quint8  EventType,
+        quint8  CSI,
+        quint8  BS,
+        quint8  SQI,
+        quint8  BlackImp,
+        quint8  WhiteImp,
+        quint8  EMG,
+        quint8  BatteryVoltage,
+        quint8  AlarmHigh,
+        quint8  AlarmLow,
+        QVector<quint8>  EEG,
+        );
+
+//SigProc => UI
+POD RepEcg12Lead(
+        int timestamp,
+        QVector<QVector<ECG_DATA_TYPE>> EcgSignal,
+
+        );
+
+//SigProc => UI
+POD RepSpO2Signal(
+        int timestamp,
+        QVector<quint8>  SignalData,
+        );
+
+//SigProc => UI
+POD RepSpO2Parameter(
+        int timestamp,
+        float  Spo2,
+        );
+
+//SigProc => UI
+POD RepPRParameter(
+        int timestamp,
+        float  PR,
+        );
+
+//SigProc => UI
+POD RepPIParameter(
+        int timestamp,
+        float  PI,
+        );
+
+//SigProc => UI
+POD RepPVIParameter(
+        int timestamp,
+        float  Pvi,
+        );
+
+//UI => Analog Boards
+POD RepDeviceSetting(
+        int timestamp,
+        bool  Demo,
+        );
+
+//UI => SigProc
+POD RepIBPSetting(
+        int timestamp,
+        bool enabel
+        int Label,
+        int Sweep,
+        int Filter,
+        int CalibValue,
+        int Unit,
+        int HighScale,
+        int LowScale,
+        int Sign,
+        bool PPVMeasurement,
+        bool AlwaysAutoScale,
+        bool ARTCathDisconnectALM,
+        bool Grid,
+        bool Calib,
+        bool Zero,
+        bool AdjustScale
+        );
+
+//SigProc => UI
+POD RepIBPResult(
+        int timestamp,
+        QVector<quint8> SignalData,
+        int Sys,
+        int Dia,
+        int Mean,
+        int PPV,
+        int RtoR,
+        quint8 msgFlag,
+        quint8 msgZero,
+        quint8 msgCalib,
+        quint8 msgAdjustScale,
+        bool BetSet,
+        int AdjustHighScale,
+        int AdjustLowhScal
+        );
+//UI => AnalogBorde
+POD RepECGSetting(
+        int timestamp,
+        int Lead,
+        int Gain,
+        int Sweep,
+        int Filer,
+        int Average,
+        int Source,
+        bool BeatVolume,
+        bool PaveDetect,
+        bool ECGCalib,
+        );
+

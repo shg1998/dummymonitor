@@ -1,0 +1,27 @@
+#ifndef EPERIPH_H
+#define EPERIPH_H
+#include <QObject>
+
+
+namespace EnumPERIPH{
+
+Q_NAMESPACE
+
+
+enum SOUND_TARGET
+{
+    SOUND_TARGET_ALARM=0,
+    SOUND_TARGET_BEAT,
+    SOUND_TARGET_TIMER,
+    SOUND_TARGET_TOUCH,
+    SOUND_TARGET_NUM_SIZE
+
+};
+
+
+
+
+Q_ENUM_NS(SOUND_TARGET);
+
+};
+#endif // EPERIPH_H

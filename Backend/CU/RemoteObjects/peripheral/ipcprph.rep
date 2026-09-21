@@ -1,0 +1,22 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+//Server
+class IpcPrph
+{
+    // Send to Prph
+    PROP(bool     Initialized);
+    PROP(RepPrph  Priph  );
+    PROP(RepDeviceSetting  DeviceSetting );
+    PROP(RepNotifier  AlarmNotifier );
+    PROP(RepVolume  Volume);
+    PROP(RepEcgParamResult  EcgParamResult);
+
+
+    // Receive from Prph
+    SLOT(void sendDeviceSetting  (RepDeviceSetting  value));
+    SLOT(void sendPrph           (RepPrph  value));
+
+};
+

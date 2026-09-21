@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/rep">
+        <file alias="ipcGlobal.rep">../SharedLib/ipcGlobal.rep</file>
+    </qresource>
+    <qresource prefix="/sql">
+        <file>delete_old_data.sql</file>
+    </qresource>
+</RCC>

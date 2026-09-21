@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/">
+        <file>main.qml</file>
+        <file>qml/scopeview/GridIBP.qml</file>
+        <file>qml/scopeview/QScopeView.qml</file>
+        <file>Init.qml</file>
+    </qresource>
+</RCC>

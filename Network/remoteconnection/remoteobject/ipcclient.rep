@@ -1,0 +1,43 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+//DataTransferSMN
+class IpcDTSMN
+{
+    // Receive from Server
+    PROP(bool   Initialized);
+    PROP(RepDeviceSetting   DeviceSetting);
+    PROP(RepNetworkSetting  NetworkSetting);
+    PROP(RepFirewallSetting FirewallSetting);
+    PROP(RepWifiSetting     WifiSetting);
+    PROP(RepPatientSetting  PatientSetting);
+    PROP(RepEcgResult       EcgResult);
+    PROP(RepEcgParamResult  EcgParamResult);
+    PROP(RepEcgSetting      EcgSetting);
+    PROP(RepSpO2Result      SpO2Result);
+    PROP(RepSpO2ParamResult SpO2ParamResult);
+    PROP(RepSpo2Setting     Spo2Setting);
+    PROP(RepNibpResult      NibpResult);
+    PROP(RepNibpSetting     NibpSetting);
+    PROP(RepRespResult      RespResult);
+    PROP(RepRespParamResult RespParamResult);
+    PROP(RepRespSetting     RespSetting);
+    PROP(RepTempResult      TempResult);
+    PROP(RepTempSetting     TempSetting);
+    PROP(RepIbpParamResult       Ibp1Result);
+    PROP(RepIbpSetting      Ibp1Setting);
+    PROP(RepIbpParamResult       Ibp2Result);
+    PROP(RepIbpSetting      Ibp2Setting);
+    PROP(RepIbpParamResult       Ibp3Result);
+    PROP(RepIbpSetting      Ibp3Setting);
+    PROP(RepIbpParamResult       Ibp4Result);
+    PROP(RepIbpSetting      Ibp4Setting);
+    PROP(RepAlarmResult     Alarm);
+
+
+    // Send to Server
+    SLOT(void sendDeviceSetting(RepDeviceSetting  value));
+    SLOT(void sendNetworkData  (RepNetworkResult   value));
+
+};

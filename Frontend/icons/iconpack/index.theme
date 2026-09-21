@@ -1,0 +1,9 @@
+[Icon Theme]
+Name=iconpack
+Comment=all icon pack for BedSide project
+
+Directories=scalable
+
+[scalable]
+Size=50
+Type=Fixed

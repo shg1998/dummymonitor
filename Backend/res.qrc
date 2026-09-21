@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/cert">
+        <file>CU/RemoteConnections/Secure/cert/server_key.key</file>
+        <file>CU/RemoteConnections/Secure/cert/server_ca.pem</file>
+        <file>CU/RemoteConnections/Secure/cert/client_ca.pem</file>
+    </qresource>
+</RCC>

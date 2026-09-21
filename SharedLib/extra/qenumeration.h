@@ -1,0 +1,152 @@
+#ifndef QENUMERATION_H
+#define QENUMERATION_H
+
+#include <QObject>
+#include <QMetaEnum>
+#include <QDebug>
+
+#include "types.h"
+#include "enumeration/eibp.h"
+#include "enumeration/eecg.h"
+#include "enumeration/enibp.h"
+#include "enumeration/epatient.h"
+#include "enumeration/espo2.h"
+#include "enumeration/etemp.h"
+#include "enumeration/eresp.h"
+#include "enumeration/eui.h"
+#include "enumeration/ealarm.h"
+#include "enumeration/edb.h"
+#include "enumeration/egas.h"
+#include "enumeration/erecorder.h"
+
+
+class Enumerations:public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit Enumerations (QObject *parent = nullptr){}
+
+    // FROM UI ENUMS //
+
+    Q_ENUMS(EnumUI::LAYOUT)
+    Q_ENUMS(EnumUI::THEME)
+    Q_ENUMS(EnumUI::BATTERY)
+    Q_ENUMS(EnumUI::BIG_LAYOUT_COUNT)
+    Q_ENUMS(EnumUI::DOCK_BUTTON_STYLE)
+    Q_ENUMS(EnumUI::PAGE_NAME)
+    Q_ENUMS(EnumUI::PARAMETER_NAME)
+    Q_ENUMS(EnumUI::DOCK_STATE)
+    Q_ENUMS(EnumUI::QSETTING_TYPE)
+
+
+    // FROM ALARM ENUMS //
+
+    Q_ENUMS(EnumALARM::ALARM_LEVEL)
+    Q_ENUMS(EnumALARM::ALARM_BOX)
+    Q_ENUMS(EnumALARM::ALARM_CONDITIONS)
+    Q_ENUMS(EnumALARM::ALARM_COLOR)
+    Q_ENUMS(EnumALARM::ALARM_SITUATION)
+    Q_ENUMS(EnumALARM::ALARM_PARAM)
+    Q_ENUMS(EnumALARM::ALARM_ECG_ITEM_SETTING)
+    Q_ENUMS(EnumALARM::ALARM_RESP_ITEM_SETTING)
+    Q_ENUMS(EnumALARM::ALARM_SPO2_ITEM_SETTING)
+    Q_ENUMS(EnumALARM::ALARM_NIBP_ITEM_SETTING)
+    Q_ENUMS(EnumALARM::ALARM_IBP_ITEM_SETTING)
+    Q_ENUMS(EnumALARM::ALARM_TEMP_ITEM_SETTING)
+
+
+    // FROM PATIENT ENUMS //
+
+    Q_ENUMS(EnumPATIENT::PATIENT_MODE)
+    Q_ENUMS(EnumPATIENT::PATIENT_GENDER)
+
+    // FROM IBP ENUMS //
+
+    Q_ENUMS(EnumIBP::IBP_CHANNEL)
+    Q_ENUMS(EnumIBP::IBP_FLAG_MSG)
+    Q_ENUMS(EnumIBP::IBP_ZERO_MSG)
+    Q_ENUMS(EnumIBP::IBP_ADJUST_SCALE_MSG)
+    Q_ENUMS(EnumIBP::IBP_CALIB_MSG)
+    Q_ENUMS(EnumIBP::IBP_LABEL_TYPE)
+    Q_ENUMS(EnumIBP::IBP_SWEEP_TYPE)
+    Q_ENUMS(EnumIBP::IBP_FILTER_TYPE)
+    Q_ENUMS(EnumIBP::IBP_UNIT_TYPE)
+    Q_ENUMS(EnumIBP::IBP_AXISY_TYPE)
+
+
+    // FROM ECG ENUMS //
+
+    Q_ENUMS(EnumECG::ECG_LEAD_TYPE)
+    Q_ENUMS(EnumECG::ECG_LEAD_3_WIRE_TYPE)
+    Q_ENUMS(EnumECG::ECG_LEAD_5_WIRE_TYPE)
+    Q_ENUMS(EnumECG::ECG_GAIN_TYPE)
+    Q_ENUMS(EnumECG::ECG_SWEEP_TYPE)
+    Q_ENUMS(EnumECG::ECG_FILTER_TYPE)
+    Q_ENUMS(EnumECG::ECG_AVERAGE_TYPE)
+    Q_ENUMS(EnumECG::ECG_SOURCE_TYPE)
+    Q_ENUMS(EnumECG::ECG_BEATVOLUME_TYPE)
+    Q_ENUMS(EnumECG::ECG_WIRE_TYPE)
+    Q_ENUMS(EnumECG::ECG_RELEARN)
+    Q_ENUMS(EnumECG::ECG_ANALYSIS_MDOE)
+    Q_ENUMS(EnumECG::ECG_ARR_PER_MIN_VALUE)
+    // Q_ENUMS(EnumECG::ECG_ARRHYTHMIA)
+
+    // FROM NIBP ENUMS //
+
+    Q_ENUMS(EnumNIBP::NIBP_INTERVL)
+    Q_ENUMS(EnumNIBP::NIBP_MODULE_STATUS)
+    Q_ENUMS(EnumNIBP::NIBP_ERROR_MESSAGE)
+    Q_ENUMS(EnumNIBP::NIBP_UNIT)
+    Q_ENUMS(EnumNIBP::NIBP_INITIALPRESSURE_NEO)
+    Q_ENUMS(EnumNIBP::NIBP_INITIALPRESSURE_ADULT)
+    Q_ENUMS(EnumNIBP::NIBP_DISPLAYFORMAT)
+    Q_ENUMS(EnumNIBP::NIBP_STATE)
+    Q_ENUMS(EnumNIBP::NIBP_STARTMODE)
+    Q_ENUMS(EnumNIBP::NIBP_PARAM_NAME)
+
+    // FROM SPO2  ENUMS //
+    Q_ENUMS(EnumSPO2::SPO2_AVERAGETIME)
+    Q_ENUMS(EnumSPO2::SPO2_ALGORITHM_SENSIVITY)
+    Q_ENUMS(EnumSPO2::SPO2_ALGORITHM_FAST)
+    Q_ENUMS(EnumSPO2::SPO2_DISPLAYMODE)
+    Q_ENUMS(EnumSPO2::SPO2_SWEEP_TYPE)
+    Q_ENUMS(EnumSPO2::SPO2_PRSOURCE)
+    Q_ENUMS(EnumSPO2::SPO2_SENSORTYPE)
+    Q_ENUMS(EnumSPO2::SPO2_SENSORFAILURE)
+
+    // FROM TEMP  ENUMS //
+    Q_ENUMS(EnumTEMP::TEMP_T1_LABEL)
+    Q_ENUMS(EnumTEMP::TEMP_T2_LABEL)
+    Q_ENUMS(EnumTEMP::TEMP_UNIT_TYPE)
+    Q_ENUMS(EnumTEMP::TEMP_DISPLAYMODE)
+
+
+    // FROM RESP  ENUMS //
+    Q_ENUMS(EnumRESP::RESP_LEAD_TYPE)
+    Q_ENUMS(EnumRESP::RESP_GAIN_TYPE)
+    Q_ENUMS(EnumRESP::RESP_SWEEP_TYPE)
+
+
+    //GAS
+    Q_ENUMS(EnumGAS::GAS_PRODUCT)
+    Q_ENUMS(EnumGAS::GAS_O2_COMPENSATE)
+
+    //DB
+    Q_ENUMS(EnumDB::DBCOMTARGET)
+
+    //recorder
+    Q_ENUMS(EnumREC::REC_WAVEFORM);
+
+    Q_ENUMS(EnumREC::REC_TIME);
+
+    Q_ENUMS(EnumREC::REC_DELAY);
+
+    Q_ENUMS(EnumREC::REC_SWEEP);
+
+    Q_ENUMS(EnumREC::REC_PERIODIC_INTERVAL);
+};
+
+
+
+#endif // QENUMERATION_H

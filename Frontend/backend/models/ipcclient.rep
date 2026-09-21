@@ -1,0 +1,19 @@
+#include <QtCore>
+
+POD Foo1(int bar1, double bas1);
+POD Foo(int bar, double bas, Foo1 foo1);
+class Ipc1
+{
+    //SimpleSwitch()
+    //{
+    //    vector2D.resize(8);
+    //}
+    PROP(bool currState=false);
+    PROP(int  intValue=5);
+    PROP(Foo objData);
+    PROP(QByteArray byteArray);
+    PROP(QVector<quint64> vector);
+    PROP(QVector<QVector<quint64>> vector2D);
+    PROP(QList<quint64> list);
+    SLOT(void server_slot(bool clientState));
+};

@@ -1,0 +1,205 @@
+#ifndef ESMM_H
+#define ESMM_H
+#include <QObject>
+
+
+namespace EnumSMM
+{
+Q_NAMESPACE
+
+struct SMMConfig{
+    uint8_t ECG_LEAD;
+    uint8_t ECG_10_35_FILTER;
+    uint8_t ECG_GAIN;
+    uint8_t ECG_SWEEP;
+    uint8_t RESP_GAIN;
+    uint8_t ECG_CPAN;
+    uint8_t RESP_DS_LEAD;
+    uint8_t MASIMO_AP;
+    uint8_t SPO2_SM_FILTER;
+    uint8_t SPO2_GAIN;
+    uint8_t SPEC_FLAG1;
+    uint8_t MODULES_ONOFF;
+    uint8_t Hosttosmm_CheckSum;
+
+    int PATIENTMODE;
+};
+
+enum SMM_CODE
+{
+    EMPTY1 = 0,
+    Module_ECG,
+    Module_ECG_RawII_Signal,
+    Module_RESP,
+    Module_Parameters_ERT,
+    Module_IBP12,
+    Module_IBP34,
+    Module_CO,
+    Module_MASIMO_Signal,
+    Module_MASIMO_Parameters,
+    Module_Introduce,//10
+    Module_ECG_V26_Signal,
+    Module_RAINBOW_Packet,
+    Module_SM12,
+    EMPTY2,
+    Module_ECG_Raw_Signal,//15
+    EMPTY3,
+    Module_External_SPO2_Packet,
+    Module_External_Temperature,
+    EMPTY4,
+    EMPTY5,
+    Module_Biolight_Spo2_Packet,
+    Module_Noringmed_Spo2_Packet,
+    Module_ECG_SIZE
+};
+
+//SMM
+enum SMM_ECG_FLAG1
+{
+    ECG_FLAG2_CHECK_LA=0,
+    ECG_FLAG2_CHECK_RA,
+    ECG_FLAG2_CHECK_LL,
+    ECG_FLAG2_CHECK_LEADS,
+    ECG_FLAG2_ASYSTOLE,
+    ECG_FLAG2_SIGNAL_WEAK,
+    ECG_FLAG2_NO_CABLE,
+    ECG_FLAG2_RESP_CHECK_LEAD,
+    ECG_FLAG1_SIZE,
+};
+enum SMM_ECG_FLAG2
+{
+    ECG_FLAG2_ECG_BEAT=0,
+    ECG_FLAG2_RESP_BEAT,
+    ECG_FLAG2_CHECK_RF,
+    ECG_FLAG2_CHECK_C,
+    ECG_FLAG2_EG0,
+    ECG_FLAG2_EG1,
+    ECG_FLAG2_EG2,
+    ECG_FLAG2_X_LEAD,
+    ECG_FLAG2_SIZE,
+};
+enum SMM_SPO2_FLAG5
+{
+    SPO2_FLAG5_PROB_DETECT=0,
+    SPO2_FLAG5_NO_PROB,
+    SPO2_FLAG5_PROB_OFF,
+    SPO2_FLAG5_CHECK_PROB,
+    SPO2_FLAG5_AMBIENT_LIGHT,
+    SPO2_FLAG5_SEARCH,
+    SPO2_FLAG5_ASYSTOL,
+    SPO2_FLAG5_SIGNAL_WEAK,
+    SPO2_FLAG5_SIZE,
+};
+enum SMM_SPO2_FLAG4
+{
+    SPO2_FLAG4_BEAT=0,
+    SPO2_FLAG4_PR0,
+    SPO2_FLAG4_PR1,
+    SPO2_FLAG4_BF1,
+    SPO2_FLAG4_SM,
+    SPO2_FLAG4_SG0,
+    SPO2_FLAG4_SG1,
+    SPO2_FLAG4_Sg2,
+    SPO2_FLAG4_SIZE,
+};
+enum SMM_EX_FLAG1
+{
+    EX_FLAG1_AP=0,
+    EX_FLAG1_EMPTY1,
+    EX_FLAG1_RAINBOW,
+    EX_FLAG1_EMPTY3,
+    EX_FLAG1_EMPTY4,
+    EX_FLAG1_EMPTY5,
+    EX_FLAG1_EMPTY6,
+    EX_FLAG1_EMPTY7,
+    EX_FLAG1_SIZE,
+};
+enum SMM_BP_FLAGS
+{
+    BP_FLAGS_SPCO=0,
+    BP_FLAGS_SPMET,
+    BP_FLAGS_THB,
+    BP_FLAGS_O2,
+    BP_FLAGS_PVI,
+    BP_FLAGS_ORI,
+    BP_FLAGS_VALIDDATA,
+    BP_FLAGS_BOARD_FAILUR,
+    BP_FLAGS_SIZE,
+};
+enum SMM_AP_FLAGS
+{
+    AP_FLAGS_SPCO=0,
+    AP_FLAGS_SPMET,
+    AP_FLAGS_THB,
+    AP_FLAGS_O2,
+    AP_FLAGS_PVI,
+    AP_FLAGS_ORI,
+    AP_FLAGS_VALIDDATA,
+    AP_FLAGS_EMPTY7,
+    AP_FLAGS_SIZE,
+};
+enum SMM_NIPB_STATUS_S1600
+{
+    NIBP_STAT_1600_ERR0=0,
+    NIBP_STAT_1600_ERR1,
+    NIBP_STAT_1600_ERR2,
+    NIBP_STAT_1600_ERR3,
+    NIBP_STAT_1600_ERR4,
+    NIBP_STAT_1600_ADULT_NEONATE,
+    NIBP_STAT_1600_EMPTY6,
+    NIBP_STAT_1600_END_JOB,
+    NIBP_STAT_1600_SIZE,
+};
+enum SMM_NIBP_KB
+{
+    NIBP_KB_ROT_RIGHT=0,
+    NIBP_KB_ROT_LEFT,
+    NIBP_KB_ROT_ENTER,
+    NIBP_KB_HOME_MENU,
+    NIBP_KB_ALM_SLC,
+    NIBP_KB_REC_ST_SP,
+    NIBP_KB_NIBP_ST_SP,
+    NIBP_KB_FREEZE,
+    NIBP_KB_SIZE,
+};
+enum SMM_CO2_MESSAGE
+{
+    CO2_MESG_ERR0=0,
+    CO2_MESG_ERR1,
+    CO2_MESG_ERR2,
+    CO2_MESG_ERR3,
+    CO2_MESG_ERR4,
+    CO2_MESG_ERR5,
+    CO2_MESG_ERR6,
+    CO2_MESG_STNDBYT_WORKMODE,
+    CO2_MESG_SIZE,
+};
+
+enum MSGCODE
+{
+    MSGERROR = 0,
+    MSGINFO,
+    MSGSMMCODE,
+    MSGRAINBOWCODE,
+    MSGCODE_SIZE
+};
+
+
+Q_ENUM_NS(SMM_CODE);
+Q_ENUM_NS(SMM_ECG_FLAG1);
+Q_ENUM_NS(SMM_ECG_FLAG2);
+Q_ENUM_NS(SMM_SPO2_FLAG5);
+Q_ENUM_NS(SMM_SPO2_FLAG4);
+Q_ENUM_NS(SMM_EX_FLAG1);
+Q_ENUM_NS(SMM_BP_FLAGS);
+Q_ENUM_NS(SMM_AP_FLAGS);
+Q_ENUM_NS(SMM_NIPB_STATUS_S1600);
+Q_ENUM_NS(SMM_NIBP_KB);
+Q_ENUM_NS(SMM_CO2_MESSAGE);
+Q_ENUM_NS(MSGCODE);
+
+
+
+}
+
+#endif // ESMM_H

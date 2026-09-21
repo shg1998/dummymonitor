@@ -1,0 +1,55 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+//Alarm
+class IpcAlarm
+{
+    // Receive from Server
+    PROP(bool   Initialized);
+    PROP(RepDeviceSetting  DeviceSetting  );
+    PROP(RepPatientSetting  PatientSetting);
+    PROP(RepEcgFlag          EcgFlag);
+    PROP(RepEcgParamResult   EcgParamResult);
+    PROP(RepEcgSetting       EcgSetting);
+    PROP(RepAlarmEcgSetting  AlarmEcgSetting);
+    PROP(RepNibpResult       NibpResult);
+    PROP(RepNibpSetting      NibpSetting);
+    PROP(RepAlarmNibpSetting AlarmNibpSetting);
+    PROP(RepRainbow          RainbowData);
+    PROP(RepSpo2Setting      Spo2Setting);
+    PROP(RepAlarmSpo2Setting AlarmSpo2Setting);
+    PROP(RepRespParamResult  RespParamResult);
+    PROP(RepRespSetting      RespSetting);
+    PROP(RepRespFlag         RespFlag);
+    PROP(RepAlarmRespSetting AlarmRespSetting);
+    PROP(RepTempSetting      TempSetting);
+    PROP(RepTempResult       TempResult);
+    PROP(RepAlarmTempSetting AlarmTempSetting);
+    PROP(RepIbpSetting       Ibp1Setting);
+    PROP(RepIbpSetting       Ibp2Setting);
+    PROP(RepIbpSetting       Ibp3Setting);
+    PROP(RepIbpSetting       Ibp4Setting);
+    PROP(RepIbpParamResult        Ibp1Result);
+    PROP(RepIbpParamResult        Ibp2Result);
+    PROP(RepIbpParamResult        Ibp3Result);
+    PROP(RepIbpParamResult        Ibp4Result);
+    PROP(RepAlarmIbpSetting  AlarmIBP1Setting);
+    PROP(RepAlarmIbpSetting  AlarmIBP2Setting);
+    PROP(RepAlarmIbpSetting  AlarmIBP3Setting);
+    PROP(RepAlarmIbpSetting  AlarmIBP4Setting);
+    PROP(RepAlarmSetting     AlarmSetting);
+    PROP(RepGasParamResult   GasParamData);
+    PROP(RepAlarmGasSetting  AlarmGasSetting);
+    PROP(RepGasSetting       GasSetting);
+    PROP(RepBfa              BfaData);
+    PROP(RepBfaSetting       BfaSetting);
+    PROP(RepAlarmBfaSetting  AlarmBfaSetting);
+
+
+    // Send to Server
+    SLOT(void sendDeviceSetting     (RepDeviceSetting  value));
+    SLOT(void sendAlarmData         (RepAlarmResult     value));
+    SLOT(void sendAlarmSignalsData  (RepNotifier     value));
+
+};

@@ -1,0 +1,595 @@
+#include <QtCore>
+#include "types.h"
+
+
+//All
+POD RepDeviceSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    bool  demo,
+    int deviceVolume,
+    int beatVolume,
+    int beatVolumeState,
+    int alarmVolume,
+    int alarmAudio,
+    int alarmMode,
+    bool acknowledge,
+    QMap<QString, QVariant> infoAlarm,
+    QMap<QString, QVariant> infoAnalogBoards,
+    QMap<QString, QVariant> infoNetwork,
+    QMap<QString, QVariant> infoDB,
+    QMap<QString, QVariant> infoSignalProc,
+    QMap<QString, QVariant> infoUI,
+    QMap<QString, QVariant> info,
+    );
+
+//UI => All
+POD RepPatientSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int bedNo,
+    int roomNo,
+    QString  patientId,
+    int gender,
+    int category,
+    QString dOB,
+    QString firstName,
+    QString lastName,
+    float height,
+    float weight,
+    int status,
+    int  bloodType,
+    );
+//Analog Boards =>  UI
+POD RepNibpRtcpResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int pressure,
+    int cufError,
+    int status,
+    );
+//Analog Boards => UI
+POD RepNibpResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int moduleStatus,
+    int msgError,
+    int sys,
+    int dia,
+    int map,
+    int pulseRate,
+    int patientMode,
+    int initialPressure,
+    QString nextTime,
+    );
+//UI => AnalogBorde
+POD RepNibpSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int unit,
+    int interval,
+    int intervalAutoTime,
+    int initialPressure,
+    int displayFormat,
+    int startMode,
+    int state,
+    int venipuncture,
+    bool displayPR,
+    bool endTone,
+    bool showPr,
+    bool flothingWindow,
+    bool showHistory,
+    QString color,
+    );
+
+//Analog Boards => SigProc
+POD RepEcg(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<QVector<ECG_DATA_TYPE>> ecgSignal,
+    );
+//Analog Boards => SigProc
+POD RepEcgFlag(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    quint8 wireType,
+    quint8 gain,
+    bool check_RF,//flag2
+    bool check_LL,//flag1
+    bool check_RA,//flag1
+    bool check_LA,//flag1
+    bool check_C1,//flag2
+    bool check_C2,//LeadOffV26
+    bool check_C3,//LeadOffV26
+    bool check_C4,//LeadOffV26
+    bool check_C5,//LeadOffV26
+    bool check_C6,//LeadOffV26
+    bool check_LEADS,//flag1
+    bool beat,//flag2
+    bool asystole,//flag1
+    bool signalWeak,//flag1
+    bool noCable,//flag1
+    );
+//Analog Boards => SigProc
+POD RepEcgV26(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<QVector<ECG_DATA_TYPE>> ecgV26Signal,
+    );
+//Analog Boards => SigProc
+POD RepEcgRawChosen(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<ECG_RAWDATA_TYPE> ecgRawSignal
+    );
+
+//Analog Boards => SigProc
+POD RepEcgRaw(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<QVector<ECG_RAWDATA_TYPE>> ecgRawSignal,
+    );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepRespResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<RESP_DATA_TYPE> respData,
+    quint8   respRate,
+    quint8   apnea,
+    );
+POD RepRespFlag(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    bool beat,
+    bool checkLead,
+    );
+//Analog Boards => UI
+POD RepTempResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    float  t2,
+    float  t1,
+    float  td,
+    );
+
+//SigProc => UI
+POD RepHrParameter(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    quint16  heartRate,
+    );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepIbp(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<IBP_DATA_TYPE> ibpData,
+    );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepCo(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<CO_DATA_TYPE> tbData,
+    QVector<CO_DATA_TYPE> tiData,
+    );
+
+//Analog Boards => SigProc
+POD RepRainbow(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<SPO2_DATA_TYPE>  signalData,
+    quint16  spo2,//0
+    quint16  pr,//1
+    quint16  pi,//2
+    quint16  exceptions1,//3
+    quint16  sensorType,//4
+    quint16  waveformMode,//5
+    quint16  exceptions2,//7
+    quint16  productID,//9
+    quint16  dspFirmware,//10
+    quint16  mcuFirmware,//11
+    quint16  hwRevision,//12
+    quint16  sensorFailure,//13
+    quint16  boardMode,//14
+    quint16  waveform01,//15
+    quint16  waveform23,//16
+    quint16  waveform45,//17
+    quint16  averagingTime,//18
+    quint16  algorithmMode,//19
+    quint16  pvi,//20
+    quint16  alarmSpo2,//21
+    quint16  exceptions3_1,//22
+    quint16  exceptions3_2,//23
+    quint16  hostConfigurableFeatures,//25
+    quint16  diagnosticFailureCode,//61
+    quint16  boardFailureCode,//62
+    );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepIrma(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    quint8  id,
+    quint8  status,
+    quint16 co2,
+    quint16 n2O,
+    quint16 aa1,
+    quint16 aa2,
+    quint16 o2,
+    QVector<IRMA_DATA_TYPE> slowData,
+    );
+
+//Analog Boards => SigProc && SigProc => UI
+POD RepBfa(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    quint32 csmSerialNo,
+    quint8  protocolVersion,
+    quint8  csiVersion,
+    quint16 deviceTime,
+    quint8  blockStatus,
+    quint8  eventNumber,
+    quint8  eventType,
+    quint8  csi,
+    quint8  bs,
+    quint8  sQI,
+    quint8  blackImp,
+    quint8  whiteImp,
+    quint8  emg,
+    quint8  batteryVoltage,
+    quint8  alarmHigh,
+    quint8  alarmLow,
+    QVector<quint8>  eeg,
+    );
+
+//SigProc => UI
+POD RepEcgResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<QVector<ECG_DATA_TYPE>> ecgSignal,
+    int heartRateDemo,
+    );
+
+//SigProc => UI
+POD RepSpO2Result(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<quint8>  signalData,
+    );
+
+//SigProc => UI
+POD RepSpO2ParamResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    float  spo2,
+    float  pr,
+    float  pi,
+    float  pvi,
+    int sensorType,
+    int sensorFailure,
+    );
+
+//UI => SigProc
+POD RepIbpSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    bool enable,
+    int label,
+    int sweep,
+    int filter,
+    int calibValue,
+    int unit,
+    int highScale,
+    int lowScale,
+    int sign,
+    bool ppvMeasurement,
+    bool alwaysAutoScale,
+    bool artCathDisconnectALM,
+    bool grid,
+    bool calib,
+    bool zero,
+    bool adjustScale,
+    QString color,
+    bool showPr,
+    );
+
+//SigProc => UI
+POD RepIbpResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QVector<quint8> signalData,
+    int sys,
+    int dia,
+    int mean,
+    int ppv,
+    int rtoR,
+    quint8 msgFlag,
+    quint8 msgZero,
+    quint8 msgCalib,
+    quint8 msgAdjustScale,
+    bool beatSet,
+    int adjustHighScale,
+    int adjustLowScale,
+    );
+//UI => AnalogBorde
+POD RepEcgSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int lead,
+    int gain,
+    int sweep,
+    int filter,
+    int wire,
+    int source,
+    bool paceDetect,
+    bool calib,
+    int analysisMode,
+    bool smartLead,
+    int relearn,
+    QString color,
+    int stShift,
+    int isoShift,
+    bool stAnalyze
+    );
+//SigProc => UI & Alarm
+POD RepEcgParamResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int heartRate,
+    bool beatSet,
+    int analysisLead,
+    bool learningEcg,
+    QMap<int, bool> leadOff,
+    QMap<int, bool> arrhythmia,
+    QMap<int, int>  arrPerMinValue,
+    QMap<int, float> stValue,
+    QVector<QVector<int>> stBeatTemplate
+    );
+//UI => AnalogBorde
+POD RepSpo2Setting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int averageTime,
+    int sensivityMode,
+    int fastMode,
+    int displayFormat,
+    int plethSweep,
+    int prSource,
+    QString color,
+    //    int qrsVolume,
+    );
+//UI => AnalogBorde
+POD RepRespSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int lead,
+    int gain,
+    int sweep,
+    bool showApena,
+    QString color,
+    );
+//UI => AnalogBorde
+POD RepTempSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    int t1Label,
+    int t2Label,
+    int unit,
+    int displayMode,
+    bool showTD,
+    QString color,
+    );
+//AnalogBorde => Alarm
+POD RepSMMFlag(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    quint8 flag2,
+    quint8 flag1,
+    quint8 flag3,
+    quint8 flag4,
+    quint8 leadOffV26,
+    );
+
+POD RepAlarmEcgSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    //ECG
+    QMap<int, int > level,//priority
+    QMap<int, bool > enable,//on|off
+    QMap<int, bool > alarmOutput,//on|off
+    int asystoleDelay,
+    int vTachPvcs,
+    int vTachRate,
+    int vBradyPvcs,
+    int vBradyRate,
+    int multiformWindow,
+    int pvcPerMinCount,
+    int extremeTachyRate,
+    int extremeBradyRate,
+    int tachyRate,
+    int bradyRate,
+    int pausePerMinCount,
+    float   pauseThreshold,
+    int aFibIrrEndTime,
+    int stAlarmDelay,
+    QMap<int, float> stLimitHigh,
+    QMap<int, float> stLimitLow
+    );
+
+
+POD RepAlarmNibpSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    //NIBP
+    bool nibpRecord,
+    QMap<int, int > level,
+    QMap<int, bool > enable,
+    float nibpSYSLow,
+    float nibpSYSHigh,
+    float nibpDIALow,
+    float nibpDIAHigh,
+    float nibpMAPLow,
+    float nibpMAPHigh,
+    );
+
+POD RepAlarmSpo2Setting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    //SPO2
+    bool spo2Record,
+    QMap<int, int > level,
+    QMap<int, bool > enable,
+    float spo2Low,
+    float spo2High
+    );
+
+POD RepAlarmIbpSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QMap<int, int > level,
+    bool ibpRecord,
+    QMap<int, bool > enable,
+    float ibpSYSLow,
+    float ibpSYSHigh,
+    float ibpDIALow,
+    float ibpDIAHigh,
+    float ibpMEANLow,
+    float ibpMEANHigh,
+    );
+
+POD RepAlarmTempSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    //Temp
+    QMap<int, int > level,
+    bool tempRecord,
+    QMap<int, bool > enable,
+    float tempT1Low,
+    float tempT1High,
+    float tempT2Low,
+    float tempT2High,
+    float tempDTLow,
+    float tempDTHigh
+    );
+
+POD RepAlarmRespSetting(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    //Resp
+    bool respRecord,
+    QMap<int, int > level,
+    QMap<int, bool > enable,
+    float respLow,
+    float respHigh
+    );
+
+POD RepAlarmResult(
+    qint64 timestamp,
+    QString primaryId,
+    qint8 typeRequest,
+    QList<QMap<int, QVariant >> boxItem,
+    QList<QMap<int, QVariant >> activeAlarm,
+    int response
+    //    int physioListStatus,
+    //    int techListStatus,
+    //    int physioListModify,
+    //    int techListModify
+    );
+POD RepAlarmSetting(
+    qint64 timestamp,
+    bool alarmOff,
+    bool alarmPause,
+    bool audioOff,
+    bool audioPause,
+    bool acknowledge
+    );
+POD RepDbCom(
+    qint64 timestamp,
+    QString primaryId,
+    quint16 response,
+    int cmd,
+    QString id
+    );
+POD RepNetworkSetting(
+    qint64 timestamp,
+    QString primaryId,
+    int portocol,
+    int type,
+    int portUDP,
+    int portTCP,
+    QString ip,
+    QString mac,
+    QString subnetMask,
+    QString ipCentral,
+    QString ssid,
+    QString apName,
+    QString apPass,
+    QMap<QString, QVariant> interface,
+    bool enabel,
+    bool isCentral
+    );
+POD RepNetworkResult(
+    qint64 timestamp,
+    QString primaryId,
+    int status,
+    QList<QMap<QString, QVariant>> interface,
+    QList<QMap<QString, QVariant >> iwlist
+    );
+
+
+
+POD RepRecorderSetting(
+    qint64 timestamp,
+    QString primaryId,
+    int enabled,
+    int trace1,
+    int trace2,
+    int trace3,
+    int periodicInterval,
+    int sweep,
+    int periodicTrace1,
+    int periodicTrace2,
+    int periodicTrace3,
+    int manualRecTime,
+    int manualRecDelay,
+    bool start,
+    bool stop,
+    );

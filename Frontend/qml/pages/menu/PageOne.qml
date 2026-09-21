@@ -1,0 +1,48 @@
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+
+import "qrc:/qml/layout"
+import "qrc:/qml/datamodel"
+
+QGridLayoutMenu {
+    id: root
+
+    width: parent.width
+    height: parent.height
+    rows: 100
+    columns: 100
+    columnSpacing: 10
+    rowSpacing: 10
+    rowSpan: rows / 3.5
+
+    ButtonGroup {
+        id: groupBtnID
+        onCheckedButtonChanged: QDeviceProperty.checkedButton = checkedButton
+    }
+
+    property var items: MenuButtons {}
+
+    function clone(obj) {
+        if (null === obj || "object" != typeof obj)
+            return obj
+        const copy = []
+        for (const attr in obj) {
+            copy[attr] = obj[attr]
+        }
+        return copy
+    }
+
+    Repeater {
+        model: clone(root.items.children).slice(0, 18)
+        MenuItemLayout {
+            children: [modelData]
+        }
+    }
+    Repeater {
+        model: 11
+
+        MenuItemLayout {
+            color: "transparent"
+        }
+    }
+}

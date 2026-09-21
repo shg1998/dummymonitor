@@ -1,0 +1,57 @@
+#include <QtCore>
+#include "types.h"
+#include "rep_ipcGlobal_merged.h"
+
+//Sig
+class IpcSigProc
+{
+    // Receive from Server
+    PROP(bool   Initialized);
+    PROP(RepDeviceSetting   DeviceSetting);
+    PROP(RepPatientSetting  PatientSetting);
+    PROP(RepNibpResult    NibpData);
+   // PROP(RepEcg           EcgData);
+   // PROP(RepEcgV26        EcgV26Data);
+    PROP(RepEcgRawChosen  RawEcgRawChosen);
+    PROP(RepEcgRaw        RawEcgData);
+    PROP(RepEcgSetting    EcgSetting);
+    PROP(RepEcgFlag       EcgFlag);
+    PROP(RepAlarmEcgSetting  AlarmEcgSetting);
+    PROP(RepRespResult    RespData);
+    PROP(RepIbp           Ibp1Data);
+    PROP(RepIbp           Ibp2Data);
+    PROP(RepIbp           Ibp3Data);
+    PROP(RepIbp           Ibp4Data);
+    PROP(RepIbpSetting    Ibp1Setting);
+    PROP(RepIbpSetting    Ibp2Setting);
+    PROP(RepIbpSetting    Ibp3Setting);
+    PROP(RepIbpSetting    Ibp4Setting);
+    PROP(RepCo            CoData);
+   // PROP(RepRainbow       RainbowData);
+    PROP(RepGas     GasData);
+    PROP(RepGasParamResult GasParamData);
+    PROP(RepGasSetting     GasSetting);
+    PROP(RepBfa           BfaData);
+
+    // Send to Server
+    SLOT(void sendDeviceSetting  (RepDeviceSetting  value));
+    SLOT(void sendNibpData            (RepNibpResult      value));
+ //   SLOT(void sendEcgSignalData       (RepEcgResult       value));
+    SLOT(void sendEcgParamData        (RepEcgParamResult  value));
+    SLOT(void sendRespData            (RepRespResult      value));
+    SLOT(void sendIbp1Data            (RepIbpSignalResult       value));
+    SLOT(void sendIbp2Data            (RepIbpSignalResult       value));
+    SLOT(void sendIbp3Data            (RepIbpSignalResult       value));
+    SLOT(void sendIbp4Data            (RepIbpSignalResult       value));
+    SLOT(void sendIbp1ParamData       (RepIbpParamResult       value));
+    SLOT(void sendIbp2ParamData       (RepIbpParamResult       value));
+    SLOT(void sendIbp3ParamData       (RepIbpParamResult       value));
+    SLOT(void sendIbp4ParamData       (RepIbpParamResult       value));
+    SLOT(void sendCoData              (RepCo              value));
+  //  SLOT(void sendSpO2SignalData      (RepSpO2Result      value));
+  //  SLOT(void sendSpO2ParamData       (RepSpO2ParamResult value));
+    SLOT(void sendGasData             (RepGasResult       value));
+    SLOT(void sendGasParamData        (RepGasParamResult  value));
+    SLOT(void sendBfaData             (RepBfa             value));
+
+};
