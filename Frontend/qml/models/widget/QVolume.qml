@@ -6,6 +6,7 @@ import QtQuick.Layouts 1.15
 import "qrc:/qml/extra"
 import "qrc:/qml/style"
 import "qrc:/qml/models"
+import "qrc:/setting"
 
 Rectangle {
     width: 200
@@ -71,6 +72,8 @@ Rectangle {
                 id: volumeEnabled
                 Layout.alignment: Qt.AlignRight
                 height: 45
+                checked: VolumeSetting.volumeStatus
+                onClicked: VolumeSetting.setVolumeStatus(checked)
             }
         }
     }
@@ -84,15 +87,11 @@ Rectangle {
         anchors.leftMargin: 10
         anchors.bottomMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        value: 5
+        value: VolumeSetting.volume
         from: 0
         to: 10
         enabled: volumeEnabled.checked
         opacity: volumeEnabled.checked ? 1 : 0.5
-        onValueChanged: {
-
-            dsDevice.volumeSetting.keyVolume = value
-            dsDevice.emit_volumeSetting()
-        }
+        onValueChanged: VolumeSetting.setVolume(value)
     }
 }

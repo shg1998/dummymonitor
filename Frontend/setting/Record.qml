@@ -203,6 +203,12 @@ QtObject {
         dsRecorder.emit_recorderSetting()
     }
 
+    // ─── Quick key (dock) Record: same as Record / Record Stop button below ───
+    readonly property bool recording: start.checked
+    function setRecording(on) {
+        start.checked = on      // start.onCheckedChanged -> startStopRecorder() with current setup
+    }
+
     // ─── Buttons ──────────────────────────────────────────────────────────────
     groupBtn: ButtonGroup {
         id: actionBtnsID

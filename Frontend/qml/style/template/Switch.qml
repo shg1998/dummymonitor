@@ -79,28 +79,34 @@ T.Switch {
 //                elevation: 2
 //            }
 
-            Image {
-                id: lockImage
+            // The lock is shown only while the switch is disabled. An Image and a ColorOverlay (shader effect) per
+            // switch cost startup time (138 switches) and almost all of them are enabled, so it is created when needed.
+            Loader {
+                anchors.fill: parent
+                active: !root.enabled
 
-                anchors.centerIn: parent
-                width: parent.width * 0.55
-                height: width
+                sourceComponent: Item {
+                    Image {
+                        id: lockImage
 
-                source: "qrc:/icons/iconpack/scalable/lock.svg"
-                visible: !root.enabled
-                fillMode: Image.PreserveAspectFit
-                sourceSize: Qt.size(width, height)
-            }
+                        anchors.centerIn: parent
+                        width: parent.width * 0.55
+                        height: width
 
-            ColorOverlay {
-                anchors.fill: lockImage
-                source: lockImage
+                        source: "qrc:/icons/iconpack/scalable/lock.svg"
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(width, height)
+                    }
 
-                color: root.checked
-                       ? root.switchColor
-                       : Colors.theme.action
+                    ColorOverlay {
+                        anchors.fill: lockImage
+                        source: lockImage
 
-                visible: !root.enabled
+                        color: root.checked
+                               ? root.switchColor
+                               : Colors.theme.action
+                    }
+                }
             }
 
         }

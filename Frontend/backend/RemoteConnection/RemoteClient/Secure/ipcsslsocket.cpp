@@ -50,7 +50,7 @@ void IpcSslSocket::init(QRemoteObjectNode &ClientNode, const QUrl &url)
                     qDebug() << error.errorString();
                 }
             }
-            delete socket;
+            socket->deleteLater(); // deleting the sender inside its own signal can crash
         });
 
         socket->connectToHostEncrypted(url.host(), url.port());

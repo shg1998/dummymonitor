@@ -176,6 +176,11 @@ void IpcUi::sendVolume(RepVolume value)
     Q_EMIT sendVolumeCu(value);
 }
 
+void IpcUi::sendBrightness(RepBrightness value)
+{
+    Q_EMIT sendBrightnessCu(value);
+}
+
 void IpcUi::sendFirewall(RepFirewallSetting value)
 {
     Q_EMIT sendFirewallCu(value);

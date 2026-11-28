@@ -12,6 +12,10 @@
 #include "rep_ipcGlobal_merged.h"
 
 
+#define BFA_CONNECTION_TIMEOUT_MS         2000
+#define BFA_CONNECTION_CHECK_INTERVAL_MS   100
+
+
 class BFA: public QObject
 {
     Q_OBJECT

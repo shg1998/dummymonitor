@@ -13,9 +13,7 @@ Row {
             height: 200
         }
         QCRemote {}
-        QAlarmVolume {
-            width: 250
-        }
+        // alarm / QRS / key volume are set only in the Volume menu (setting/Volume.qml)
     }
     Column {
         spacing: 5
@@ -24,13 +22,9 @@ Row {
             width: 220
             height: 150
         }
-        QVolume {
-            width: 220
-        }
         QBattery {
             width: 220
         }
-
-        QCCentral {}
+        // the Central connection is always on (no button) : its state is shown by the icon of the action bar
     }
 }

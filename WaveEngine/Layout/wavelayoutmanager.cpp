@@ -286,7 +286,16 @@ void WaveLayoutManager::performUpdateLayout()
 
         if(resp.isVisible())
         {
-            resp.setRect(QRectF(m_layout.cellWidth()+20,380,m_layout.cellWidth(),m_layout.boxHeightResp()));
+//            resp.setRect(QRectF(m_layout.cellWidth()+20,380,m_layout.cellWidth(),m_layout.boxHeightResp()));
+            const qreal respHeight = m_layout.boxHeightResp();
+            const qreal respTop = ecg.rect().center().y() - respHeight / 2.0;
+
+            resp.setRect(QRectF(
+                m_layout.cellWidth() + 20,
+                respTop,
+                m_layout.cellWidth(),
+                respHeight
+            ));
             resp.t_title.visible = false;
             resp.t_sweep.position = resp.rect().topRight() + QPointF(-80,-20);
             resp.t_gain.position  = resp.rect().topRight() + QPointF(-180,-20);
@@ -304,7 +313,8 @@ void WaveLayoutManager::performUpdateLayout()
         gas.setReferenceLines(m_settings.isGasActive(),false);
 
         ibp1.setRect(QRectF(m_layout.cellWidth()+20,820,m_layout.cellWidth(),m_layout.boxHeightIBP1()));
-        ibp1.t_title.visible = false;
+        ibp1.t_title.visible = true;
+        ibp1.t_title.position = ibp1.rect().topLeft() + QPointF(15, -20);
         ibp1.t_sweep.position = ibp1.rect().topRight() + QPointF(-80,-20);
         ibp1.t_highScale.position = ibp1.rect().topLeft()    + QPointF(60,10);
         ibp1.t_midScale.position  = QPointF(ibp1.rect().left() + 60, ibp1.rect().center().y());

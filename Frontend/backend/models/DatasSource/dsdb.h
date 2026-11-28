@@ -37,6 +37,8 @@ signals:
     void eventTrendsChanged (RepDBCom value);
     void disclosureDataChanged (RepDBCom value);
     void parameterListDataChanged (RepDBCom value);
+    void rawEcgExportChanged (RepDBCom value);      // Maintenance > Export: result of the USB export
+    void rawEcgRecordChanged (RepDBCom value);      // Maintenance > Export > Recording: status / result
 
 
 private Q_SLOTS:

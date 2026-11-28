@@ -17,6 +17,15 @@ T.Slider {
     property int radius: 10
     property color backgroundColor: Colors.theme.mute
     property color borderColor: Colors.theme.mute
+    // lowest selectable value; the bar can't be dragged below it (defaults to `from`)
+    property real minimumValue: from
+    readonly property real minimumPosition: to > from ? Math.max(0, Math.min(1, (minimumValue - from) / (to - from))) : 0
+    readonly property real fillPosition: Math.max(visualPosition, minimumPosition)
+    onValueChanged: {
+        // increase() goes through the C++ setter, so a `value:` binding set by the user is kept
+        while (value < minimumValue && value < to)
+            increase()
+    }
    // property color progressColor: Colors.theme.backgroundLight
 
     property alias progressBar: progressBarID
@@ -34,7 +43,7 @@ T.Slider {
 
         Rectangle {
             id: progressBarID
-            width: root.visualPosition * parent.width - 10
+            width: root.fillPosition * parent.width - 10
             height: parent.height
             //antialiasing: true
             anchors {

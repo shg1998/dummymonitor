@@ -6,6 +6,7 @@
 #include <QSqlDatabase>
 #include <QTimer>
 #include <QMutex>
+#include <atomic>
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -42,6 +43,7 @@ public Q_SLOTS:
     void getTempResultData(RepTempResult value);
     void getEcgResultData(RepEcgResult value);
     void getEcgParamResultData(RepEcgParamResult value);
+    void getEcgRawChosenData(RepEcgRawChosen value);
     void getSpO2ResultData(RepSpO2Result value);
     void getSpO2ParamResultData(RepSpO2ParamResult value);
     void getIbp1ResultData(RepIbpSignalResult value);
@@ -154,6 +156,7 @@ private:
     RepIbpResult _IbpResult;
     RepAlarmResult _AlarmResult;
     RepDeviceSetting _DeviceSetting;
+    std::atomic<bool> m_standby{false};    // UI standby: results are not stored
     RepPatientSetting _PatientSetting;
     RepGasResult _GasResult;
     RepGasParamResult _GasParamResult;
@@ -208,6 +211,30 @@ private:
 
     QMutex m_pendingMutex;
     QList<std::shared_ptr<PendingEvent>> m_pendingEvents;
+
+    // ---- Raw ECG (RepEcgRawChosen) snapshot around each ECG alarm -> table `alarmrawecg` ----
+    // Window: RAW_ALARM_BEFORE_SEC before the alarm + RAW_ALARM_AFTER_MS after it.
+    // One row per alarm (pId, timestamp, alarmName, rawData = qCompress'ed QVector<quint16>).
+    // The CSV is produced on demand by RawEcgExporter (Maintenance > Export); old rows are removed by delete_old_data.sql.
+    static const int    RAW_ALARM_BEFORE_SEC     = 120;
+    static const int    RAW_ALARM_AFTER_MS       = 10000;
+
+    TimeBuffer<QVector<ECG_RAWDATA_TYPE>> ecgRawBuffer {RAW_ALARM_BEFORE_SEC};
+
+    struct PendingRawAlarm
+    {
+        int     condition;
+        QString alarmName;
+        qint64  patientId;      // patient at the moment of the alarm
+        qint64  triggerTime;    // wall clock (ms since epoch)
+        QVector<TimePacket<QVector<ECG_RAWDATA_TYPE>>> before;
+    };
+
+    void onRawAlarmTriggered(int almCdtn);
+    void finalizeRawAlarm(std::shared_ptr<PendingRawAlarm> alarm);
+    bool insertAlarmRawEcgData(qint64 patientId, const QString &timestamp, const QString &alarmName,
+                               const QVector<ECG_RAWDATA_TYPE> &rawData);
+    static QString alarmConditionName(int condition);
 
     bool isAlarmTriggered = false;
     void onAlarmTriggered(int almCdtn, QString almMsg);

@@ -17,19 +17,29 @@ QGridLayout {
     anchors.topMargin: 5
     anchors.right: parent.right
     anchors.rightMargin: 15
-    rows: 200
-    columns: 200
+    // A single row with the same 74/26 split between waves and numerics.
+    rows: 1
+    columns: 50
     index: 0
+
+    // false when this page is created later because another page was the saved one (QPageView): the page that is
+    // open owns QDeviceProperty.chartWidth / chartHeight (BedUIS draws the signals with them), a page that is built
+    // in the background must not overwrite them. Switching to this page sets them (onCurrentPageChanged below).
+    property bool announceChartArea: true
 
     BodyLayout {
         id: chartAreaID
-        Layout.rowSpan: 200
-        Layout.columnSpan: 148
+        Layout.columnSpan: 37
         color: "transparent"
         //this area is null area for show signals
+        QSignalClickArea {
+            page: Enumerations.PAGE_NORMAL
+        }
         Component.onCompleted: {
-            QDeviceProperty.chartWidth = width
-            QDeviceProperty.chartHeight = height
+            if (root.announceChartArea) {
+                QDeviceProperty.chartWidth = width
+                QDeviceProperty.chartHeight = height
+            }
         }
         //        onWidthChanged: {
         //            if (width > 0 && QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL) {
@@ -44,8 +54,7 @@ QGridLayout {
         //        }
     }
     BodyLayout {
-        Layout.rowSpan: 200
-        Layout.columnSpan: 52
+        Layout.columnSpan: 13
         radius: 10
 
         QGridLayout {
@@ -58,7 +67,7 @@ QGridLayout {
             anchors.left: parent.left
             anchors.leftMargin: 5
             rows: 100
-            columns: 100
+            columns: 1
             columnSpacing: 1
             rowSpacing: 2
 
@@ -67,13 +76,13 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: view3.visible ? 17:25
-                Layout.columnSpan: 100
 
                 QEcgItem {
                     id: ecgItem
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
                     minimumPixelSize: view3.visible ?  90 :100
                     property int index: 0
+                    lableWidth: Math.round(width * 0.23)
                     onLongPressedChanged: {parent.setBorderColor(
                                                longPressed, QConst.ECG_COLOR)
                     }
@@ -89,7 +98,6 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: 12
-                Layout.columnSpan: 100
                 QEcgArrt {
                     id: arr
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
@@ -97,6 +105,9 @@ QGridLayout {
                     minimumPixelSize: view3.visible ?  70 :70
                     width:parent.width
                     height:parent.height
+                    label.width: ecgItem.label.width
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     onLongPressedChanged: {parent.setBorderColor(
                                                longPressed, QConst.ECG_COLOR)
                     }
@@ -112,7 +123,6 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: 16
-                Layout.columnSpan: 100
                 visible: (dsEcg.ecgSetting.wire === Enumerations.ECG_WIRE_3 ? false : true)
                          && dsEcg.ecgSetting.stAnalyze
 
@@ -129,6 +139,9 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
                     visible: parent.visible
                     minimumPixelSize: view3.visible ?  70 :70
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     anchors.bottom: parent.bottom
                     opacity: visible ? 1 : 0
                     onLongPressedChanged: parent.setBorderColor(
@@ -141,11 +154,13 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: view3.visible ? 17:18
-                Layout.columnSpan: 100
                 QSpo2Item {
                     id: spo2Item
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
                     minimumPixelSize:  view3.visible ?  90 :100
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     property int index: 1
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.SPO2_COLOR)
@@ -161,7 +176,6 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: view3.visible ? 18:21
-                Layout.columnSpan:100
 
                 onVisibleChanged: {
                     if (QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL) {
@@ -173,6 +187,9 @@ QGridLayout {
                     id: respItem
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
                     minimumPixelSize:  view3.visible ?  90 :100
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     property int index: 2
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.RESP_COLOR)
@@ -194,7 +211,6 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: view3.visible ? 18:21
-                Layout.columnSpan:100
 
                 onVisibleChanged: {
                     if (QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL) {
@@ -206,6 +222,9 @@ QGridLayout {
                     id: gasItem
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
                     minimumPixelSize:  view3.visible ?  90 :100
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     property int index: 2
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.GAS_COLOR)
@@ -226,12 +245,16 @@ QGridLayout {
                 Layout.preferredWidth: parent.prefWidth(this)
                 Layout.preferredHeight: parent.prefHeight(this)
                 Layout.rowSpan: view3.visible ?  21 :25
-                Layout.columnSpan: 100
 
                 QIbp1Item {
                     id: ibp1Item
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_NORMAL
+                    pressureFontSideSpace: 50
+                    pixelSize: 92
                     minimumPixelSize: 65
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     property int index: 3
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.IBP1_COLOR)

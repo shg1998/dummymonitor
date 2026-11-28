@@ -73,6 +73,7 @@ public:
     void fillCallbackGas(bool value);
     void sidestreamCallbackGas(bool value);
     void autoScaleCallbackGas(int value);
+    void setGasSignalValid(bool valid);
 
     // این getterها رو WaveLayoutManager (قدم بعدی) برای تصمیم‌گیری
     // درباره‌ی visibility هر صفحه لازم داره

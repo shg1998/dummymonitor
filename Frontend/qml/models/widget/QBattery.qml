@@ -15,10 +15,13 @@ Rectangle {
   //  antialiasing: true
   //  layer.enabled: true
     property int batteryValue: 100 // -2 -> no battry
+    // low battery: flag from Peripheral (voltage <= 10.36 V) or under 15 % (15 % == 10.36 V)
+    property bool batteryLow: false
+    readonly property bool isLow: batteryLow || batteryValue < 15
     property int batteryStatus:
         batteryValue == 100
             ? Enumerations.BATTERY_FULL
-            : batteryValue < 30
+            : isLow
                 ? Enumerations.BATTERY_LOW
                 : Enumerations.BATTERY_NORMAL
 
@@ -32,7 +35,7 @@ Rectangle {
         }
     }
     QText {
-        text: qsTr("%1%".arg(batteryValue))
+        text: batteryValue < 0 ? "--" : qsTr("%1%".arg(batteryValue))
         anchors.right: parent.right
         //        anchors.bottom: parent.bottom
         anchors.verticalCenter: parent.verticalCenter
@@ -65,16 +68,16 @@ Rectangle {
         Rectangle {
             width: parent.width
             anchors.margins: 5
-            height: parent.height * (batteryValue / 100) - anchors.margins * 2
+            height: Math.max(0, parent.height * (Math.max(0, batteryValue) / 100) - anchors.margins * 2)
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             radius: 15
             //antialiasing: true
-            color: batteryValue > 75 ? Colors.success : parent.parent.batteryValue
-                                       < 30 ? Colors.danger : Colors.white
+            color: parent.parent.isLow ? Colors.danger
+                                       : (batteryValue > 75 ? Colors.success : Colors.white)
             function calHeight() {
-                height = parent.height * (batteryValue / 100) - anchors.margins
+                height = Math.max(0, parent.height * (Math.max(0, batteryValue) / 100) - anchors.margins)
             }
             Component.onCompleted: batteryValueChanged.connect(calHeight)
         }
@@ -85,6 +88,10 @@ Rectangle {
         function onStatusBatteryChanged(value, ac) {
             batteryValue = value
 
+        }
+
+        function onStatusLowBatteryChanged(low) {
+            batteryLow = low
         }
     }
 

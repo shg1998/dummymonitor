@@ -12,6 +12,7 @@
 #include <QSet>
 #include <QVariant>
 #include <QMetaObject>
+#include <QMetaEnum>
 #include <QMetaProperty>
 #include <QDateTime>
 #include <QSqlRecord>
@@ -140,6 +141,12 @@ void DB::prepareBatchStatements()
                                "INSERT INTO `trendeventsignal` "
                                "(timestamp, pId, alarmMsg, mainSignal, ecgData, signalData, respData, gasData, ibpData) "
                                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+    // Raw ECG around ECG alarms
+    dbMgr.setPreparedStatement("alarmrawecg",
+                               "INSERT INTO `alarmrawecg` "
+                               "(timestamp, pId, alarmName, rawData) "
+                               "VALUES (?, ?, ?, ?)");
 
     // Disclosure
     dbMgr.setPreparedStatement("disclosure",
@@ -1222,6 +1229,7 @@ bool DB::deploySqlFile()
 
 void DB::getNibpResultData(RepNibpResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // _NibpResult = value;
     //_nibpUpdated = true;
@@ -1239,6 +1247,7 @@ void DB::getNibpResultData(RepNibpResult value)
 
 void DB::getRespResultData(RepRespResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
 
     // Store in buffer for events
@@ -1254,6 +1263,7 @@ void DB::getRespResultData(RepRespResult value)
 
 void DB::getRespParamResultData(RepRespParamResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
 
     // Update TTrend
@@ -1263,6 +1273,7 @@ void DB::getRespParamResultData(RepRespParamResult value)
 
 void DB::getTempResultData(RepTempResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // _TempResult = value;
     // _tempUpdated = true;
@@ -1273,8 +1284,16 @@ void DB::getTempResultData(RepTempResult value)
 
 }
 
+void DB::getEcgRawChosenData(RepEcgRawChosen value)
+{
+    if (m_standby) return;   // nothing is stored in standby
+    // TimeBuffer is internally thread-safe; keep the last RAW_ALARM_BEFORE_SEC seconds
+    ecgRawBuffer.enqueue(value.ecgRawSignal());
+}
+
 void DB::getEcgResultData(RepEcgResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // Store in buffer for events
     ecgBuffer.enqueue((value.ecgSignal()));
@@ -1303,6 +1322,7 @@ void DB::getEcgResultData(RepEcgResult value)
 
 void DB::getEcgParamResultData(RepEcgParamResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // _EcgParamResult = value;
     // _ecgParamUpdated = true;
@@ -1313,6 +1333,7 @@ void DB::getEcgParamResultData(RepEcgParamResult value)
 
 void DB::getSpO2ResultData(RepSpO2Result value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // Store in buffer for events
     spo2Buffer.enqueue(value.signalData());
@@ -1328,6 +1349,7 @@ void DB::getSpO2ResultData(RepSpO2Result value)
 
 void DB::getSpO2ParamResultData(RepSpO2ParamResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     // _SpO2ParamResult = value;
     // _spo2ParamUpdated = true;
@@ -1339,6 +1361,7 @@ void DB::getSpO2ParamResultData(RepSpO2ParamResult value)
 
 void DB::getIbp1ResultData(RepIbpSignalResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
 
 
@@ -1355,6 +1378,7 @@ void DB::getIbp1ResultData(RepIbpSignalResult value)
 
 void DB::getIbp1ParamResultData(RepIbpParamResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
 
     // Update TTrend
@@ -1367,6 +1391,7 @@ void DB::getIbp1ParamResultData(RepIbpParamResult value)
 
 void DB::getAlarmResultData(RepAlarmResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     //  _AlarmResult = value;
     // _alarmUpdated = true;
@@ -1377,6 +1402,10 @@ void DB::getAlarmResultData(RepAlarmResult value)
         {
             //isAlarmTriggered = true;
             onAlarmTriggered(alarm.value (EnumALARM::ALARM_PARAM_CONDITION_INDEX).toInt(), alarm.value (EnumALARM::ALARM_PARAM_TEXT).toString ());
+            // raw ECG snapshot only for ECG-category alarms (ECG / ARR / ST), same classification as Review events
+            const int condition = alarm.value (EnumALARM::ALARM_PARAM_CONDITION_INDEX).toInt();
+            if (findMainSignal(condition) == EnumDB::EVENT_SIGNAL_CATEGORY_ECG)
+                onRawAlarmTriggered(condition);
 
             //break;
         }
@@ -1390,6 +1419,11 @@ void DB::getDeviceSettingData(RepDeviceSetting value)
     QMutexLocker locker(m_batchMutex);
     // _DeviceSetting = value;
     // _deviceSettingUpdated = true;
+
+    if (m_standby != value.standby()) {
+        m_standby = value.standby();
+        qDebug() << (m_standby ? "Standby - stopping data collection" : "Resume monitor - data collection restarted");
+    }
 }
 
 void DB::getPatientSettingData(RepPatientSetting value)
@@ -1448,6 +1482,7 @@ void DB::getPatientSettingData(RepPatientSetting value)
 
 void DB::getGasResultData(RepGasResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     _GasResult = value;
 
@@ -1465,6 +1500,7 @@ void DB::getGasResultData(RepGasResult value)
 
 void DB::getGasParamResultData(RepGasParamResult value)
 {
+    if (m_standby) return;   // nothing is stored in standby
     QMutexLocker locker(m_batchMutex);
     _GasParamResult = value;
 
@@ -1711,6 +1747,95 @@ void DB::clearTemporaryData()
     qDebug() << "Temporary data cleared";
 }
 
+QString DB::alarmConditionName(int condition)
+{
+    // the name exactly as written in enum EnumALARM::ALARM_CONDITIONS
+    const QMetaEnum me = QMetaEnum::fromType<EnumALARM::ALARM_CONDITIONS>();
+    const char *key = me.valueToKey(condition);
+    return key ? QString::fromLatin1(key) : QStringLiteral("UNKNOWN_%1").arg(condition);
+}
+
+void DB::onRawAlarmTriggered(int almCdtn)
+{
+    qint64 patientId;
+    {
+        QMutexLocker locker(&m_patientIdMutex);
+        patientId = m_currentPatientId;
+    }
+    if (patientId <= 0)
+        return;     // no active patient: nothing is stored (same rule as ttrend)
+
+    auto alarm = std::make_shared<PendingRawAlarm>();
+    alarm->condition   = almCdtn;
+    alarm->alarmName   = alarmConditionName(almCdtn);
+    alarm->patientId   = patientId;
+    alarm->triggerTime = QDateTime::currentMSecsSinceEpoch();
+    alarm->before      = ecgRawBuffer.snapshot();   // up to RAW_ALARM_BEFORE_SEC seconds before the alarm
+
+    QTimer::singleShot(RAW_ALARM_AFTER_MS, this, [this, alarm]()
+    {
+        finalizeRawAlarm(alarm);
+    });
+}
+
+void DB::finalizeRawAlarm(std::shared_ptr<PendingRawAlarm> alarm)
+{
+    // the buffer holds the last RAW_ALARM_BEFORE_SEC seconds, so now it covers the post-alarm part too;
+    // combineSnapshots() drops the overlap with 'before'
+    const auto after = ecgRawBuffer.snapshot();
+    const auto full  = combineSnapshots(alarm->before, after);
+
+    QVector<ECG_RAWDATA_TYPE> samples;
+    {
+        int total = 0;
+        for (const auto &pkt : full)
+            total += pkt.data.size();
+        samples.reserve(total);
+        for (const auto &pkt : full)
+            samples += pkt.data;
+    }
+
+    if (samples.isEmpty()) {
+        qWarning() << "[ALARM][RAW] No raw ECG data available for alarm" << alarm->alarmName << "- row skipped";
+        return;
+    }
+
+    const QString timestamp = QDateTime::fromMSecsSinceEpoch(alarm->triggerTime)
+            .toString("yyyy-MM-dd hh:mm:ss");
+
+    if (insertAlarmRawEcgData(alarm->patientId, timestamp, alarm->alarmName, samples))
+        qDebug() << "[ALARM][RAW] Raw ECG saved:" << alarm->alarmName << timestamp << samples.size() << "samples";
+}
+
+bool DB::insertAlarmRawEcgData(qint64 patientId, const QString &timestamp, const QString &alarmName,
+                               const QVector<ECG_RAWDATA_TYPE> &rawData)
+{
+    QSqlDatabase db = DatabaseManager::instance().getWriteConnection();
+    if (!db.isValid() || !db.isOpen()) {
+        qWarning() << "[DB] Cannot get write connection for alarm raw ECG";
+        return false;
+    }
+
+    QByteArray serialized;
+    {
+        QDataStream stream(&serialized, QIODevice::WriteOnly);
+        stream << rawData;
+    }
+
+    QSqlQuery query(db);
+    query.prepare(DatabaseManager::instance().getPreparedStatement("alarmrawecg"));
+    query.addBindValue(timestamp);
+    query.addBindValue(patientId);
+    query.addBindValue(alarmName);
+    query.addBindValue(qCompress(serialized));
+
+    if (!query.exec()) {
+        qWarning() << "AlarmRawEcg insert failed:" << query.lastError().text();
+        return false;
+    }
+    return true;
+}
+
 void DB::onAlarmTriggered(int almCdtn, QString almMsg)
 {
     qint64 triggerTime = QDateTime::currentMSecsSinceEpoch();
@@ -1891,7 +2016,7 @@ int DB::findMainSignal(int alarmCondition)
     if (alarmCondition >= EnumALARM::RESP_PHYS_RATE_HIGH    && alarmCondition <= EnumALARM::RESP_END)       {qDebug () << "event category: resp" ; return EnumDB::EVENT_SIGNAL_CATEGORY_RESP; }
     if (alarmCondition >= EnumALARM::MASIMO_PHYS_ASYSTOLE   && alarmCondition <= EnumALARM:: MASIMO_END)    {qDebug () << "event category: spo2" ; return EnumDB::EVENT_SIGNAL_CATEGORY_SPO2; }
     if (alarmCondition >= EnumALARM::GAS_PHYS_AWRR_HIGH     && alarmCondition <= EnumALARM::GAS_END)        {qDebug () << "event category: gas";   return EnumDB::EVENT_SIGNAL_CATEGORY_GAS;  }
-    if (alarmCondition >= EnumALARM::IBP1_PHYS_CATH_DISCON  && alarmCondition <= EnumALARM::IBP1_END)       {qDebug () << "event category: ibp1" ; return EnumDB::EVENT_SIGNAL_CATEGORY_IBP1; }
+    if (alarmCondition >= EnumALARM::IBP1_PHYS_SYS_HIGH  && alarmCondition <= EnumALARM::IBP1_END)       {qDebug () << "event category: ibp1" ; return EnumDB::EVENT_SIGNAL_CATEGORY_IBP1; }
     return -1;
 }
 

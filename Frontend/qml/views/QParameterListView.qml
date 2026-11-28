@@ -58,12 +58,13 @@ Item {
             radius: 10
             clip: true
             anchors.topMargin: 5
-            Column {
+            // header and list are placed with anchors (a Column ignores anchored children)
+            Item {
                 anchors.fill: parent
-                spacing: 0
                 Rectangle {
                     id: header
-                    height: particleList1.height * 0.1
+                    // = 10% of the list height (list = parent - header), without the height binding loop
+                    height: parent.height / 11
                     radius: 5
                     anchors.top: parent.top
                     anchors.topMargin: -5

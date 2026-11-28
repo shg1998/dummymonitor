@@ -351,12 +351,14 @@ public:
     Ibp_Analysis(void);
     struct Ibp_Analysis_Struct  Data_Store;
     struct PARMETR_OUTPUT O_Param;///////////////////////////////////////// simulator outputs
+    Float pressureSignalMmHg = 1.0e6f;
     //struct Ibp_Flag_Struct      Flag_Ext;
     void   Main(void);
     void Init_Para(void);
     Uchar PrivFilt;
 
     // create object because Alvand monitor uses REPLICA protocol
+    RepPatientSetting   IBPPatientSetting;
     RepDeviceSetting    IBPDeviceSetting ;
     RepIbp              IBPData ;
     RepIbpSetting       IBPSetting;

@@ -30,7 +30,7 @@ void IpcTcpSocket::init(QRemoteObjectNode &ClientNode, const QUrl &Url)
 
         QObject::connect(socket, QOverload<QAbstractSocket::SocketError>::of(&QAbstractSocket::error), [socket](QAbstractSocket::SocketError error)
         {
-            delete socket;
+            socket->deleteLater(); // deleting the sender inside its own signal can crash
         });
 
         socket->connectToHost(url.host(), url.port());

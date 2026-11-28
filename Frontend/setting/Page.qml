@@ -22,7 +22,24 @@ QtObject {
     property int count: tabs.length
     property int currentTabIndex:2
     property bool isRoleAdmin: false
-    property var shortcutIndex:SettingsManager.getValue("page/quickkey",[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],Enumerations.QSETTING_TYPE_List,"Page").map(Number)
+    // Default quick keys (MenuButtons index, left to right): only buttons that do an action or are not opened from screen
+    // (parameter setups are opened by their parameter box / signal), can be changed in Page Setup > Quick key
+    // Volume, Record Setup, Record, Alarm Setup, ECG Lead, ECG Gain, acknowledge, Alarm pause, NIBP start, Review, freeze, Patient, Discharge, Standby
+    readonly property var defaultShortcutIndex: [21, 16, 23, 22, 25, 26, 11, 10, 9, 12, 8, 7, 24, 27]
+    // Increase when defaultShortcutIndex changes: saved quick keys of older version are replaced by new default once
+    readonly property int shortcutVersion: 3
+    readonly property bool shortcutOutdated: SettingsManager.getValue("page/quickkeyVersion",0,Enumerations.QSETTING_TYPE_INT,"Page") < shortcutVersion
+    property var shortcutIndex: shortcutOutdated ? defaultShortcutIndex.slice() : loadShortcutIndex()
+
+    // saved list can be empty/broken (e.g. saved as QJSValue by an older build): use default instead of an empty dock
+    function loadShortcutIndex() {
+        var saved = SettingsManager.getValue("page/quickkey",defaultShortcutIndex,Enumerations.QSETTING_TYPE_List,"Page").map(Number)
+        var valid = saved.length === defaultShortcutIndex.length
+                && saved.every(function(v) { return Number.isInteger(v) && v >= -1 })
+        if (!valid)
+            console.warn("Page: invalid saved quick keys", JSON.stringify(saved), "-> using default")
+        return valid ? saved : defaultShortcutIndex.slice()
+    }
     property var buttons
     property var model
     property int pageIndex:SettingsManager.getValue("page/currentPage",0,Enumerations.QSETTING_TYPE_INT,"Page")
@@ -69,6 +86,11 @@ QtObject {
     }
 
     Component.onCompleted: {
+        if (shortcutOutdated || shortcutIndex.length !== SettingsManager.getValue("page/quickkey",[],Enumerations.QSETTING_TYPE_List,"Page").length) {
+            SettingsManager.setValue("page/quickkey",shortcutIndex,"Page")
+            SettingsManager.setValue("page/quickkeyVersion",shortcutVersion,"Page")
+        }
+
         QDeviceProperty.shortcutKeys = shortcutIndex
 
         updateShortcutContact(shortcutIndex)

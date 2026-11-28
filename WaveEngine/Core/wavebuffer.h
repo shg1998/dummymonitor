@@ -54,9 +54,23 @@ public:
         return m_activeSize;
     }
 
+    // وضعیت خط‌چین هر ستون، جدا از بقیه -- تا فقط بخشی که بعد از
+    // جدا شدن کابل/سنسور رسم شده خط‌چین بشه، نه کل سیگنال
+    void setDashed(int index, bool dashed)
+    {
+        m_dashed[index] = dashed;
+    }
+
+    bool isDashed(int index) const
+    {
+        return m_dashed[index];
+    }
+
 private:
 
     std::array<Vertex, MaxVertex> m_vertices;
+
+    std::array<bool, MaxVertex> m_dashed{};
 
     int m_cursor = 0;
 

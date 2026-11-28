@@ -27,5 +27,10 @@ void Spo2::getSpo2ResultParam(RepSpO2ParamResult value)
 
 void Spo2::getSpo2SettingData(RepSpo2Setting value)
 {
+    _SPO2.sweep = value.plethSweep();
 
+    // the setting reaches the packet without the samples that are still being collected
+    CentralObject_SPO2 setting = _SPO2;
+    setting.Signal.clear();
+    getSMN_SPO2(setting);
 }

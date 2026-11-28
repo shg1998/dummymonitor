@@ -51,7 +51,7 @@ public:
     void stopAlarm();
     void setAlarmVolume(int volume);
 
-    void playBeat(int volume);
+    void playBeat(int volume, int toneLevel);
     void playTouch(int volume);
     void playTimer(int volume);
 
@@ -77,12 +77,14 @@ private:
     struct Track
     {
         QVector<qint16> samples;
-        qint64 position = 0;
+
+        double position = 0.0;
+        double playbackRate = 1.0;
+
         int volume = 0;
         bool active = false;
         quint64 generation = 0;
     };
-
     void attemptInitialize();
 
     bool selectOutputFormat();
@@ -109,11 +111,14 @@ private:
     void startTrack(
             Track &track,
             Clip clip,
-            int volume);
+            int volume,
+            double playbackRate = 1.0);
 
     qint32 takeSample(
             Track &track,
             bool *finished = nullptr);
+    static double beatPlaybackRateForToneLevel(int toneLevel);
+    static double beatVolumeCompensationForToneLevel(int toneLevel);
 
     static int normalizedVolume(int volume);
 

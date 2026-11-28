@@ -61,6 +61,7 @@ QtObject {
     property int source
     property int filter
     property bool paceDetect
+    property bool noiseDetect
     property bool smartLead
     property int analysisMode
 
@@ -200,8 +201,10 @@ QtObject {
 
 
     //STAdjust
-    property int stShift
+    property int jShift
     property int isoShift
+    property int stOffset
+    property bool stAutoAdjust
     //STSrtup
     property bool stAnalyze
 
@@ -244,7 +247,6 @@ QtObject {
         enabled_extreme_tachy = true
 
         enabled_ront = false
-        enabled_hr_pr = false
         enabled_multiform_pvc = false
         enabled_pvc = false
         enabled_bigeminy = false
@@ -263,6 +265,18 @@ QtObject {
         enabled_irrRhythm = false
         enabled_afib = false
         enabled_pvcsPerMin = false
+
+        arrAlarm.applyArrEnables()
+    }
+
+    // ST alarm All On / All Off: every lead switch, saved like the single switches in STAlarm
+    function stAllEnableCallback(enabled) {
+        var leads = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"]
+        for (var i = 0; i < leads.length; ++i) {
+            ecgSetting["enabled_lead_" + leads[i]] = enabled
+            SettingsManager.setValue("ecg/st/alarm/enabled_lead_" + leads[i], enabled, "Ecg")
+        }
+        stalarm.applyStAlarms()
     }
 
     function findMissingIndex(arr) {
@@ -489,7 +503,6 @@ QtObject {
                                 dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 
                                 all_of_tip.close()
-                                arrAlarm.extremeEnableCallback()
                                 //saveCallback()
                             }
                         }
@@ -535,6 +548,12 @@ QtObject {
             font.pixelSize: 23
             opacity: visible ? 1 : 0
             scale: visible ? 1 : 0
+            onClicked: {
+
+                dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
+
+                stAllEnableCallback(true)
+            }
         }
 
         Button {
@@ -555,7 +574,7 @@ QtObject {
 
                 dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 
-                lethalsOnlyCallback()
+                stAllEnableCallback(false)
             }
         }
 
@@ -764,6 +783,33 @@ QtObject {
 
     }
 
+    // Quick keys (dock): next ECG lead / gain, circular, same as EcgSetup Default ECG / Gain combos
+    function nextLead() {
+        var leads = QConverter.ecgLeadTypeToList(dsEcg.ecgSetting.wire)
+        if (leads.length < 2)
+            return
+
+        dsEcg.ecgSetting.lead = lead = (dsEcg.ecgSetting.lead + 1) % leads.length
+        dsEcg.emit_ecgSetting()
+
+        SettingsManager.setValue("ecg/lead",lead,"Ecg")
+
+        dsDevice.resetSignal()
+    }
+
+    function nextGain() {
+        var gains = QConverter.ecgGainTypeToList()
+        if (gains.length < 2)
+            return
+
+        dsEcg.ecgSetting.gain = gain = (dsEcg.ecgSetting.gain + 1) % gains.length
+        dsEcg.emit_ecgSetting()
+
+        dsDevice.resetSignal();
+
+        SettingsManager.setValue("ecg/gain",gain,"Ecg")
+    }
+
     function tabChangeCallback(){
         if(GeneralSetting.menu.name === name && GeneralSetting.menu.opened){
             stCurrentIndex = 1
@@ -801,10 +847,13 @@ QtObject {
                 wire = dsEcg.ecgSetting.wire
                 lead = dsEcg.ecgSetting.lead
                 paceDetect = dsEcg.ecgSetting.paceDetect
+                noiseDetect = dsEcg.ecgSetting.noiseDetect
                 // smartLead = dsEcg.ecgSetting.
              //  analysisMode = dsEcg.ecgSetting.stAnalyze
-                stShift = dsEcg.ecgSetting.stShift
+                jShift = dsEcg.ecgSetting.jShift
                 isoShift = dsEcg.ecgSetting.isoShift
+                stOffset = dsEcg.ecgSetting.stOffset
+                stAutoAdjust = dsEcg.ecgSetting.stAdjust
                 stAnalyze = dsEcg.ecgSetting.stAnalyze
 
 

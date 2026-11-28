@@ -46,6 +46,7 @@ Q_SIGNALS:
 
 public Q_SLOTS:
     /* receive from server. */
+    void getPatientSettingData(RepPatientSetting value);
     void getIDeviceSettingData(RepDeviceSetting value);
     void getIBP1Data(RepIbp value1);
     void getIBP2Data(RepIbp value2);

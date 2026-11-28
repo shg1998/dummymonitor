@@ -7,6 +7,7 @@
 #include <QObject>
 #include "enumeration/eecg.h"
 #include <cmath>
+#include <algorithm>
 using namespace EnumECG;
 
 // Helper function to round doubles to one decimal point
@@ -17,23 +18,37 @@ public:
 
     void setDataRange(double start, double end, double step)
     {
-        const QList<double> baseListValues = {-2.0, -1.9, -1.8, -1.7, -1.6, -1.5, -1.4, -1.3, -1.2,
-                                              -1.1, -1.0, -0.9, -0.8, -0.7, -0.6, -0.5, -0.4, -0.3,
-                                              -0.2, -0.1, 0.0,  0.1,  0.2,  0.3,  0.4,  0.5,  0.6,
-                                              0.7,  0.8,  0.9,  1.0,  1.1,  1.2,  1.3,  1.4,  1.5,
-                                              1.6,  1.7,  1.8,  1.9,  2.0};
-
-        // Clear the existing data in m_data
         m_data.clear();
 
-        // Loop through baseListValues and create a sublist based on start and end
-        for (double value : baseListValues) {
-            if (value >= start && value <= end) {
-                m_data.append(value);
-            }
-        }
+        if (!std::isfinite(start) || !std::isfinite(end)
+            || !std::isfinite(step) || step <= 0.0)
+            return;
+
+        const int first =
+            std::max(-20, int(std::ceil(start * 10.0 - 1e-8)));
+
+        const int last =
+            std::min(20, int(std::floor(end * 10.0 + 1e-8)));
+
+        const int increment =
+            std::max(1, int(std::lround(step * 10.0)));
+
+        for (int tick = first; tick <= last; tick += increment)
+            m_data.append(tick / 10.0);
     }
 
+    int indexOf(double value) const
+    {
+        if (!std::isfinite(value))
+            return -1;
+
+        for (int i = 0; i < m_data.size(); ++i) {
+            if (std::abs(m_data.at(i) - value) < 1e-6)
+                return i;
+        }
+
+        return -1;
+    }
     QList<double> getModelData() const { return m_data; }
 
     int size() const { return m_data.size(); }
@@ -46,7 +61,6 @@ public:
         return 0.0f;
     }
 
-    int indexOf(double value) const { return m_data.indexOf(value); }
 
 private:
     QList<double> m_data;
@@ -56,8 +70,8 @@ class StAlarmModel
 {
 public:
     explicit StAlarmModel()
-        : m_low(-1.5)
-        , m_high(1.5)
+        : m_low(-0.2)
+        , m_high(0.2)
         , m_minLow(-2.0)
         , m_maxHigh(2.0)
         , m_step(0.1)
@@ -69,22 +83,36 @@ public:
 
     void setLow(double value)
     {
-        if (value >= m_minLow && value <= m_high - m_step) {
-            m_low = value;
-
-            updateRangeModels();
-        }
+        setLimits(value, m_high);
     }
 
     double high() const { return m_high; }
 
     void setHigh(double value)
     {
-        if (value >= m_low + m_step && value <= m_maxHigh) {
-            m_high = value;
+        setLimits(m_low, value);
+    }
 
-            updateRangeModels();
-        }
+    bool setLimits(double low, double high)
+    {
+        if (!std::isfinite(low) || !std::isfinite(high)
+            || low < -2.000001 || low > 2.000001
+            || high < -2.000001 || high > 2.000001)
+            return false;
+
+        const int lowTick = int(std::lround(low * 10.0));
+        const int highTick = int(std::lround(high * 10.0));
+
+        if (std::abs(low - lowTick / 10.0) > 1e-6
+            || std::abs(high - highTick / 10.0) > 1e-6
+            || highTick - lowTick < 2)
+            return false;
+
+        m_low = lowTick / 10.0;
+        m_high = highTick / 10.0;
+
+        updateRangeModels();
+        return true;
     }
 
     double minLow() const { return m_minLow; }
@@ -107,8 +135,20 @@ private:
     // - High range is from (low + step) to m_maxHigh
     void updateRangeModels()
     {
-        m_lowRangeModel.setDataRange(m_minLow, m_high - m_step, m_step);
-        m_highRangeModel.setDataRange(m_low + m_step, m_maxHigh, m_step);
+        const int lowTick = int(std::lround(m_low * 10.0));
+        const int highTick = int(std::lround(m_high * 10.0));
+
+        m_lowRangeModel.setDataRange(
+            m_minLow,
+            (highTick - 2) / 10.0,
+            m_step
+        );
+
+        m_highRangeModel.setDataRange(
+            (lowTick + 2) / 10.0,
+            m_maxHigh,
+            m_step
+        );
     }
 
     double m_low;
@@ -126,19 +166,15 @@ class STAlarmManager : public QObject
 public:
     explicit STAlarmManager(QObject *parent = nullptr)
         : QObject(parent)
-    {
-        const QList<double> defaultLowValues
-            = {-1.8, -1.5, -1.8, -1.3, -1.2, -1.0, -1.7, -1.9, -1.1, -1.8, -1.6, -1.5};
-        const QList<double> defaultHighValues
-            = {1.0, 1.5, 1.8, 1.0, 1.2, 1.5, 1.7, 1.9, 1.3, 1.5, 1.6, 1.5};
 
-        for (int i = 0; i < EnumECG::ECG_LEAD_NUM_SIZE; ++i) {
-            ECG_LEAD_TYPE leadType = static_cast<ECG_LEAD_TYPE>(i);
-            m_alarmModels.insert(leadType, StAlarmModel());
-            m_alarmModels[leadType].setLow(defaultLowValues[i]);
-            m_alarmModels[leadType].setHigh(defaultHighValues[i]);
+        {
+            for (int i = 0; i < EnumECG::ECG_LEAD_NUM_SIZE; ++i) {
+                const ECG_LEAD_TYPE leadType =
+                    static_cast<ECG_LEAD_TYPE>(i);
+
+                m_alarmModels.insert(leadType, StAlarmModel());
+            }
         }
-    }
 
     Q_INVOKABLE void setLow(int lead, double low)
     {
@@ -211,6 +247,17 @@ public:
             return m_alarmModels[leadType].highIndex();
         }
         return -1; // Return invalid index if the lead is not found
+    }
+
+    Q_INVOKABLE bool setLimits(int lead, double low, double high)
+    {
+        const ECG_LEAD_TYPE leadType =
+            static_cast<ECG_LEAD_TYPE>(lead);
+
+        if (!m_alarmModels.contains(leadType))
+            return false;
+
+        return m_alarmModels[leadType].setLimits(low, high);
     }
 
 private:

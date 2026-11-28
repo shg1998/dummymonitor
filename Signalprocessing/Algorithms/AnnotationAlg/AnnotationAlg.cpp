@@ -851,7 +851,7 @@ Double AnnotationAlg::CompareBeats(Int* beat1, Int* beat2, Int* shiftAdj)
         {
             tempD = beat2[i + shift];
             tempD *= scaleFactor;
-            meanDiff += beat1[i] - tempD; // beat2[i+shift] ;
+            meanDiff += Lint(beat1[i] - tempD); // beat2[i+shift] ;
         }
         meanDiff /= MATCH_LENGTH;
 
@@ -860,7 +860,7 @@ Double AnnotationAlg::CompareBeats(Int* beat1, Int* beat2, Int* shiftAdj)
         {
             tempD = beat2[i + shift];
             tempD *= scaleFactor;
-            beatDiff += fabs(beat1[i] - meanDiff - tempD); // beat2[i+shift]  ) ;  //Aalizadeh change abs() to fabs()
+            beatDiff += (Lint)fabs(beat1[i] - meanDiff - tempD); // beat2[i+shift]  ) ;  //Aalizadeh change abs() to fabs()
         }
 
 
@@ -877,7 +877,7 @@ Double AnnotationAlg::CompareBeats(Int* beat1, Int* beat2, Int* shiftAdj)
     }
 
     metric = minDiff;
-    *shiftAdj = minShift;
+    *shiftAdj = (Int)minShift;
     metric /= magSum;
 
     // Metric scales inversely with match length.
@@ -959,7 +959,7 @@ Double AnnotationAlg::CompareBeats2(Int* beat1, Int* beat2, Int* shiftAdj)
         }
     }
     metric = minDiff;
-    *shiftAdj = minShift;
+    *shiftAdj = (Int)minShift;
     metric /= (mag1 + mag2);
 
     // Metric scales inversely with match length.
@@ -990,7 +990,7 @@ void AnnotationAlg::UpdateBeat(Int* aveBeat, Int* newBeat, Int shift)
             tempLong *= 7;
             tempLong += newBeat[i + shift];
             tempLong >>= 3;
-            aveBeat[i] = tempLong;
+            aveBeat[i] = (Int)tempLong;
         }
     }
 }
@@ -1214,7 +1214,7 @@ void AnnotationAlg::BestMorphMatch(Int* newBeat, Int* matchType, Double* matchIn
             temp = bestMatch;
             bestMatch = nextBest;
             nextBest = temp;
-            temp = minDiff;
+            temp = (Int)minDiff;
             minDiff = nextDiff;
             nextDiff = temp;
             minShift = nextShift2;
@@ -1646,7 +1646,7 @@ Int AnnotationAlg::NoiseCheck(Int datum, Int delay, Int RR, Int beatBegin, Int b
         noiseIndex = (ncMax - ncMin);
         noiseIndex /= (ncStart - ncEnd);
 
-        NoiseEstimate = noiseIndex * 10;
+        NoiseEstimate = (Int)(noiseIndex * 10);
     }
     else
     {
@@ -2843,7 +2843,7 @@ Int AnnotationAlg::notchFiltBdac(Int x, Int init)
 
     Float y = 0 ;
 
-    y = x * num[0];
+    y = (Float)x * num[0];
     y += xNotchBdac[0] * num[1];
     y += xNotchBdac[1] * num[2];
 
@@ -2879,7 +2879,7 @@ bool AnnotationAlg::pWaveDetection(Int* beat, Int* onset, Int* beatBegin, Int* a
             minV = beat[i];
         }
     }
-    pAmp = (maxV - minV);
+    pAmp = (Float)(maxV - minV);
     qrsAmp = (*amp);
 
     if(pAmp>10 && pAmp<qrsAmp/3 && pAmp>qrsAmp/15)

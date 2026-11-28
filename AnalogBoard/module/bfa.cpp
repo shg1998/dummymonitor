@@ -23,7 +23,7 @@ BFA::BFA(QObject *parent) : QObject(parent)
     _isConnected = false;
     _heartbeatInterval = 1000; // 1 ثانیه
     _lastDataReceived = QDateTime::currentMSecsSinceEpoch();
-    _connectionTimeout = 5000; // 5 ثانیه timeout
+    _connectionTimeout = BFA_CONNECTION_TIMEOUT_MS;
 }
 
 void BFA::openSerialPort()
@@ -41,7 +41,7 @@ void BFA::openSerialPort()
         showStatusMessage("BFAport open");
         _isConnected = true;
         _lastDataReceived = QDateTime::currentMSecsSinceEpoch();
-        _connectionCheckTimer->start(1000); // هر ثانیه چک کن
+        _connectionCheckTimer->start(BFA_CONNECTION_CHECK_INTERVAL_MS);
     }
     else
     {
@@ -158,33 +158,22 @@ void BFA::readData()
 
 void BFA::checkConnection()
 {
-    qint64 currentTime = QDateTime::currentMSecsSinceEpoch();
-    // اگر اتصال برقرار است ولی داده نمی‌آید
-    if(serial->isOpen() && (currentTime - _lastDataReceived) > _connectionTimeout)
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+
+    if (serial->isOpen()
+            && now - _lastDataReceived <= _connectionTimeout)
     {
-       // showStatusMessage("No data received - device may not be sending data");
-        // حتی اگر اتصال فیزیکی برقرار باشد، شروع به ارسال heartbeat کن
-        if(!_heartbeatTimer->isActive()) {
-            _heartbeatTimer->start(_heartbeatInterval);
-        }
-        // سعی در ارسال یک پکت تست به دستگاه
-        sendTestPacket();
+        _heartbeatTimer->stop();
+        return;
     }
-    // اگر داده دریافت می‌شود، heartbeat را متوقف کن
-    else if(serial->isOpen() && (currentTime - _lastDataReceived) <= _connectionTimeout)
+
+    if (!_heartbeatTimer->isActive())
     {
-        if(_heartbeatTimer->isActive()) {
-            showStatusMessage("Data flow resumed - stopping heartbeat");
-            _heartbeatTimer->stop();
-        }
-    }
-    // اگر اتصال قطع است
-    else if(!serial->isOpen())
-    {
-        showStatusMessage("Serial port disconnected");
-        if(!_heartbeatTimer->isActive()) {
-            _heartbeatTimer->start(_heartbeatInterval);
-        }
+        // اولین اعلام قطع، بدون انتظار برای تیک heartbeat.
+        sendHeartbeatPacket();
+
+        // تکرار اعلام وضعیت، با فاصلهٔ قبلی.
+        _heartbeatTimer->start(_heartbeatInterval);
     }
 }
 void BFA::sendHeartbeatPacket()

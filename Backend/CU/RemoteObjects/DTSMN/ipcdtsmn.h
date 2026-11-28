@@ -14,11 +14,13 @@ public:
     /* Data received from SMN */
     void sendDeviceSetting     (RepDeviceSetting value) override;
     void sendNetworkData       (RepNetworkResult      value) override;
+    void sendRemoteCommand     (RepRemoteCommand      value) override;
 
 Q_SIGNALS:
     /* send, data received from SMN to CU*/
     void sendDeviceSettingCu   (RepDeviceSetting value);
     void sendNetworkDataCu     (RepNetworkResult      value);
+    void sendRemoteCommandCu   (RepRemoteCommand      value);
 };
 
 #endif // IPCDTSMN_H

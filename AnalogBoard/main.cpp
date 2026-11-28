@@ -85,6 +85,16 @@ void initConnections(SMM &Smm, NIBP &Nibp, GAS &Gas, BFA &Bfa, QSharedPointer<T>
             QObject::connect(ptr.data(), &T::DeviceSettingChanged,  &Bfa,  &BFA:: DeviceStatus,Qt::DirectConnection);
             QObject::connect(ptr.data(), &T::GasSettingChanged,     &Gas,  &GAS:: getGasSettingData,Qt::DirectConnection);
 
+
+            // Apply patient category before ECG configuration.
+            Nibp.PatientSetting(ptr->PatientSetting());
+            Smm.PatientSetting(ptr->PatientSetting());
+
+            Nibp.NibpSetting(ptr->NibpSetting());
+            Smm.ECGSetting(ptr->EcgSetting());
+            Smm.SPO2Setting(ptr->Spo2Setting());
+            Smm.RESPSetting(ptr->RespSetting());
+
         } else {
             qDebug() << "Replica is not fully initialized yet!";
         }

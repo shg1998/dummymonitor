@@ -28,7 +28,7 @@ QtObject {
     property var softwareinfo
     property var contactus
 
-    property var serviceData
+    property var serviceData: ({})
     property var versionData
 
     Component.onCompleted: {

@@ -3,7 +3,7 @@
 
 struct TimedSample
 {
-    quint8 value = 128;
+    float  value = 128.0f;
     bool   isPace = false;
     qint64 timestampMs = 0;
 };

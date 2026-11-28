@@ -75,12 +75,10 @@ void Ibp::getIBP4Result(RepIbpParamResult value)
 
 void Ibp::getIBP1SettingData(RepIbpSetting value)
 {
-    CS1.ART_CATH_DISCON_ALM_ACTIVATED = value.artCathDisconnectALM ();
     CS1.label = value.label ();
 }
 void Ibp::getIBP2SettingData(RepIbpSetting value)
 {
-    CS2.ART_CATH_DISCON_ALM_ACTIVATED = value.artCathDisconnectALM ();
     CS2.label = value.label ();
 }
 void Ibp::getIBP3SettingData(RepIbpSetting value)
@@ -154,7 +152,7 @@ void Ibp::IBPtechAlarms(currentSituation CS, int channel)
         O.alarmMsg = "IBP" + QString::number(channel) + " NO SENSOR";
         temporary1.alarmParam_IBP_NO_SENSOR = O;
     }
-    else if (CS.flagMsg == IBP_FLAG_ART_CATH_DISCONNECT && CS.ART_CATH_DISCON_ALM_ACTIVATED)
+    else if (CS.flagMsg == IBP_FLAG_ART_CATH_DISCONNECT)
     {
         O.alarmMsg = "IBP" + QString::number(channel) + " CATHETER DISCONNECT";
         O.alarmLevel = ALARM_LEVEL_1;
@@ -419,7 +417,7 @@ void Ibp::setIBPAlarmBoardChannel(int channel, final_situation O)
     case 1:
         Q_EMIT sendIBPAlarmBoard (IBP1_TECH_NO_SENSOR, O.alarmParam_IBP_NO_SENSOR);
         Q_EMIT sendIBPAlarmBoard (IBP1_TECH_STATIC_PRESSURE, O.alarmParam_IBP_STATIC_PRESSURE);
-        Q_EMIT sendIBPAlarmBoard (IBP1_PHYS_CATH_DISCON, O.alarmParam_IBP_CATH_DISCON);
+        Q_EMIT sendIBPAlarmBoard (IBP1_TECH_CATH_DISCON, O.alarmParam_IBP_CATH_DISCON);
         Q_EMIT sendIBPAlarmBoard (IBP1_PHYS_SYS_HIGH, O.alarmParam_IBP_SYS_HIGH);
         Q_EMIT sendIBPAlarmBoard (IBP1_PHYS_SYS_LOW, O.alarmParam_IBP_SYS_LOW);
         Q_EMIT sendIBPAlarmBoard (IBP1_PHYS_DIA_HIGH, O.alarmParam_IBP_DIA_HIGH);
@@ -438,7 +436,7 @@ void Ibp::setIBPAlarmBoardChannel(int channel, final_situation O)
     case 2:
         Q_EMIT sendIBPAlarmBoard (IBP2_TECH_NO_SENSOR, O.alarmParam_IBP_NO_SENSOR);
         Q_EMIT sendIBPAlarmBoard (IBP2_TECH_STATIC_PRESSURE, O.alarmParam_IBP_STATIC_PRESSURE);
-        Q_EMIT sendIBPAlarmBoard (IBP2_PHYS_CATH_DISCON, O.alarmParam_IBP_CATH_DISCON);
+        Q_EMIT sendIBPAlarmBoard (IBP2_TECH_CATH_DISCON, O.alarmParam_IBP_CATH_DISCON);
         Q_EMIT sendIBPAlarmBoard (IBP2_PHYS_SYS_HIGH, O.alarmParam_IBP_SYS_HIGH);
         Q_EMIT sendIBPAlarmBoard (IBP2_PHYS_SYS_LOW, O.alarmParam_IBP_SYS_LOW);
         Q_EMIT sendIBPAlarmBoard (IBP2_PHYS_DIA_HIGH, O.alarmParam_IBP_DIA_HIGH);

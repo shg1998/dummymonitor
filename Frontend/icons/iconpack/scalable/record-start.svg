@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Record (action quick key): REC dot + ECG trace, distinct from Record Setup (record.svg) -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 512 512" xml:space="preserve">
+<g>
+	<circle cx="146" cy="256" r="114" fill="none" stroke="#221E20" stroke-width="34"/>
+	<circle cx="146" cy="256" r="62" fill="#221E20"/>
+	<polyline points="300,256 334,256 362,198 394,322 426,158 454,292 472,256 494,256" fill="none" stroke="#221E20" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

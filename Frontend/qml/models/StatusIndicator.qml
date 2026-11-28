@@ -1,5 +1,6 @@
 import QtQuick 2.15
 Item {
+    id: root
     property bool isOnline: true
     Rectangle {
         id: statusIndicator
@@ -12,7 +13,7 @@ Item {
 
         // انیمیشن چشمک‌زن نرم
         SequentialAnimation {
-            running: true
+            running: root.visible
             loops: Animation.Infinite // اجرای دائمی
 
             NumberAnimation {

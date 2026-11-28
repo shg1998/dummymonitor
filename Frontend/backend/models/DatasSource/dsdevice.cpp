@@ -1,5 +1,6 @@
 #include "dsdevice.h"
 #include "backend/models/settingmanager.h"
+
 #ifdef Q_OS_LINUX
 #include <sys/sysinfo.h>
 #endif
@@ -208,11 +209,24 @@ void DSDevice::getPrphData(RepPrph value)
 
     if(value.batteryValue () != -1)
         emit statusBatteryChanged(value.batteryValue (),value.acplug ());
+
+    if(value.lowBattery () != -1)       // -1: this message carries no battery information
+        emit statusLowBatteryChanged(value.lowBattery () == 1);
+
+    if(value.shutDown () != -1)         // -1: this message carries no shutdown information
+        emit statusShutdownCountdownChanged(value.shutDown ());
 }
 
 void DSDevice::qmlLoaded()
 {
+    // Called once by main.qml when the dock is built (the dock creates every setting singleton, and `initialize`
+    // makes them send their settings to the backend). The dock is built again when the language changes, so a second
+    // call must not send `initialize` a second time.
+    if (m_qmlReady)
+        return;
+    logStartupMark(QStringLiteral("qmlLoaded(): QML side ready"));
     m_qmlReady = true;
+    emit qmlReady();
     QMetaObject::invokeMethod(this, [this]() {
         tryInitialize();
     }, Qt::QueuedConnection);
@@ -235,7 +249,7 @@ QString DSDevice:: generateVersion() {
             .arg(BUILD_TIME);
 
     qDebug() << "📢 "<<version;
-    RepDeviceSetting mydata;
+    RepDeviceSetting mydata = m_deviceSetting;  // keep current demo/standby, Backend takes them from every UI device setting
     QMap<QString, QString> myinfo;
     myinfo.insert("Version", version);
     mydata.setInfoUI(myinfo);

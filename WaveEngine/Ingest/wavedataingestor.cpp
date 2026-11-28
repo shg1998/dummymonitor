@@ -48,8 +48,12 @@ void WaveDataIngestor::pushIbp1Packet(const RepIbpSignalResult &packet)
     if(m_freezed)
         return;
 
-    pushTimedSamples(m_registry.ibp1(), packet.ibpData(),
-                      packet.timestamp(), false);
+    pushTimedSamples(
+                m_registry.ibp1(),
+                packet.ibpPressureData(),
+                packet.timestamp(),
+                false,
+                true);
 }
 
 void WaveDataIngestor::pushIbp2Packet(const RepIbpSignalResult &packet)
@@ -57,8 +61,12 @@ void WaveDataIngestor::pushIbp2Packet(const RepIbpSignalResult &packet)
     if(m_freezed)
         return;
 
-    pushTimedSamples(m_registry.ibp2(), packet.ibpData(),
-                      packet.timestamp(), false);
+    pushTimedSamples(
+                m_registry.ibp2(),
+                packet.ibpPressureData(),
+                packet.timestamp(),
+                false,
+                true);
 }
 
 void WaveDataIngestor::pushGasPacket(const RepGasResult &packet)

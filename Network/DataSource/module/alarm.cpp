@@ -8,19 +8,23 @@ Alarm::Alarm(QObject *parent)
 void Alarm::getAlarmResult(RepAlarmResult value)
 {
     _Alarm.list.clear();
-    for(int i=0;i < value.activeAlarm ().count();i++){
+    const QList<QMap<int, QVariant>> &active = value.activeAlarm ();
+    for(int i=0;i < active.count();i++){
         QMap<int, int > alarm;
 
-        if(value.activeAlarm ()[i].find(ALARM_PARAM_SMN).value().toInt() >= 0 &&
-                value.activeAlarm ()[i].find(ALARM_PARAM_LEVEL).value().toInt() >= 0){
+        // a missing key must never be dereferenced
+        if(!active[i].contains(ALARM_PARAM_SMN) || !active[i].contains(ALARM_PARAM_LEVEL))
+            continue;
 
-            alarm.insert (0,value.activeAlarm ()[i].find(ALARM_PARAM_SMN).value().toInt());
-            alarm.insert (1,value.activeAlarm ()[i].find(ALARM_PARAM_LEVEL).value().toInt());
+        const int smnCode = active[i].value(ALARM_PARAM_SMN).toInt();
+        const int level = active[i].value(ALARM_PARAM_LEVEL).toInt();
+
+        if(smnCode >= 0 && level >= 0){
+            alarm.insert (0,smnCode);
+            alarm.insert (1,level);
 
             _Alarm.list.append(alarm);
         }
-
-
     }
 
     getSMN_ALARM(_Alarm);

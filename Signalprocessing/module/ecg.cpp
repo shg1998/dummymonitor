@@ -12,14 +12,39 @@ void Ecg::getRawEcgData(RepEcgRaw value)
 {
     EcgRaw = value ;
     if (ECGSetting.wire ()!=ECG_WIRE_3)         //TODO Remove this rule when Raw-III lead will be OK
+    {
         Q_EMIT sendOutEcgParamData(mainECG());
+
+        // emit Replica only when we have change
+        /*
+        RepEcgParamResult temp = mainECG();
+
+        if(temp!=previous_EcgParamResult)
+        {
+            previous_EcgParamResult = temp;
+            Q_EMIT sendOutEcgParamData(temp);
+        }
+        */
+    }
 }
 
 void Ecg::getRawEcgChosenData(RepEcgRawChosen value)
 {
    EcgRawChosen = value ;
    if (ECGSetting.wire ()==ECG_WIRE_3)          //TODO Remove this rule when Raw-III lead will be OK
+   {
        Q_EMIT sendOutEcgParamData(mainECG());   //TODO All of analysis should be in getRawEcgData(), NOT here
+
+       /*
+       RepEcgParamResult temp = mainECG();
+
+       if(temp!=previous_EcgParamResult)
+       {
+           previous_EcgParamResult = temp;
+           Q_EMIT sendOutEcgParamData(temp);   //TODO All of analysis should be in getRawEcgData(), NOT here
+       }
+       */
+   }
 }
 
 void Ecg::getECGSettingData(RepEcgSetting value)
@@ -40,8 +65,10 @@ void Ecg::getECGSettingData(RepEcgSetting value)
     qDebug()<<"calib:\t\t"<<ECGSetting.calib ();
     qDebug()<<"smartLead:\t"<<ECGSetting.smartLead ();
     qDebug()<<"stAnalyze:\t"<<ECGSetting.stAnalyze ();
-    qDebug()<<"stShift: \t"<<ECGSetting.stShift ();
+    qDebug()<<"jShift:  \t"<<ECGSetting.jShift ();
     qDebug()<<"isoShift:\t"<<ECGSetting.isoShift ();
+    qDebug()<<"stOffset:\t"<<ECGSetting.stOffset ();
+    qDebug()<<"stAdjust:\t"<<ECGSetting.stAdjust ();
 }
 
 void Ecg::getECGFlagData(RepEcgFlag value)
@@ -54,6 +81,11 @@ void Ecg::getPatientSettingData(RepPatientSetting value)
     PatientSetting = value ;
 }
 
+void Ecg::getIDeviceSettingData(RepDeviceSetting value)
+{
+    DeviceSetting = value;
+}
+
 void Ecg::getAlarmEcgSettingData(RepAlarmEcgSetting value)
 {
     AlarmECGSetting = value;
@@ -62,7 +94,7 @@ void Ecg::getAlarmEcgSettingData(RepAlarmEcgSetting value)
     AlarmECGSetting.setMultiformWindow (_qConst.MULTI_PVCS[AlarmECGSetting.multiformWindow ()].toInt ());
     AlarmECGSetting.setPvcPerMinCount  (_qConst.PVCS_MIN[AlarmECGSetting.pvcPerMinCount ()].toInt ());
     AlarmECGSetting.setPausePerMinCount(_qConst.PAUSE[AlarmECGSetting.pausePerMinCount ()].toInt ());
-    AlarmECGSetting.setPauseThreshold  (_qConst.PAUSE_THRESHOLD[AlarmECGSetting.pauseThreshold ()].toInt ());
+    AlarmECGSetting.setPauseThreshold  (_qConst.PAUSE_THRESHOLD[AlarmECGSetting.pauseThreshold ()].toFloat ());
     AlarmECGSetting.setAFibIrrEndTime  (_qConst.AF_IRR[AlarmECGSetting.aFibIrrEndTime ()].toInt ());
 
 
@@ -259,9 +291,13 @@ void Ecg::ecgExtractSetting(void)
     EcgAlgIn.pauseThreshold         = AlarmECGSetting.pauseThreshold();
     EcgAlgIn.aFibIrrEndTime         = AlarmECGSetting.aFibIrrEndTime();
 
-    EcgAlgIn.stShift                = ECGSetting.stShift  ();
+    EcgAlgIn.stAutoAdjust           = ECGSetting.stAdjust ();
+    EcgAlgIn.stOffset               = ECGSetting.stOffset ();           // EnumECG::ECG_ST_POINT index == ECG_ST_OFFSET index
+    EcgAlgIn.jShift                 = ECGSetting.jShift ();
     EcgAlgIn.isoShift               = ECGSetting.isoShift () * (-1);    //Negative value in UI based on Mindray
     EcgAlgIn.stAnalyze              = ECGSetting.stAnalyze ();
+
+    EcgAlgIn.noiseDetect            = ECGSetting.noiseDetect();
 
     for (int i = ECG_LEAD_I; i <= ECG_LEAD_V6; i++)
     {
@@ -535,7 +571,7 @@ void Ecg::ecgExecuteAlg()
             EcgAlgOut.ecgLearning = true;
         }
 
-        algResetFlag = ECG_RESET_FLAG_NONE;
+        algResetFlag = ECG_RESET_FLAG_NONE;     //Important --- don't remove
     }
 
     /*
@@ -582,10 +618,27 @@ void Ecg::ecgExecuteAlg()
 void Ecg::ecgCollectResult()
 {
 
-    ECGParamResult.setHeartRate (EcgAlgOut.hrValue);
+    ECGParamResult.setHeartRate (EcgAlgOut.hrValue);//qDebug()<<"hrValue: "<<EcgAlgOut.hrValue;
     ECGParamResult.setBeatSet (ecgHeartBeat);
     ECGParamResult.setLearningEcg(EcgAlgOut.ecgLearning);
+    ECGParamResult.setCanNotAnalyzeECG(EcgAlgOut.noisyFlag[0]);
     ECGParamResult.setAnalysisLead (analysisLead);
+
+    /*
+    static bool temp_noisyFlag = false;
+
+    if(temp_noisyFlag != EcgAlgOut.noisyFlag[1])
+    {
+        temp_noisyFlag = EcgAlgOut.noisyFlag;
+        qDebug()<<QDateTime::currentDateTime ().time ().toString ()<<" \tnoisyFlag: "<<EcgAlgOut.noisyFlag[1];
+    }
+
+    qDebug()<<"noisyFlag: "<<EcgAlgOut.noisyFlag[1];
+    qDebug()<<"lowFreqNoise: "<<EcgAlgOut.lowFreqNoise[1];
+    qDebug()<<"mismatchBlockValue: "<<EcgAlgOut.mismatchBlockValue[1];
+    qDebug()<<"\n\n";
+    */
+
 
     QMap<int,bool> tempLeadOff;
     for (int i = ECG_LEAD_I; i <= ECG_LEAD_V6; i++)
@@ -621,6 +674,11 @@ void Ecg::ecgCollectResult()
     }
     ECGParamResult.setStValue (tempStValue);
     ECGParamResult.setStBeatTemplate (stBeatTemplate);
+
+    ECGParamResult.setIsoShift (EcgAlgOut.isoShift * (-1));         //Negative value in UI based on Mindray
+    ECGParamResult.setJShift   (EcgAlgOut.jShift);
+    ECGParamResult.setStShift  (EcgAlgOut.stShift);
+
 
 
 
@@ -831,19 +889,19 @@ void Ecg::ecgFindBestLead()
 
 void Ecg::ecgCheckAlgorithmResets()
 {
-    // 1. HrAlg will be reset if analysis lead disconnected.
+    // 1. Algorithms will be reset if analysis lead disconnected.
     if(ecgLeadOff[analysisLead])
     {
         algResetFlag = ECG_RESET_FLAG_LEADOFF;
     }
 
-    // 2. HrAlg will be reset if ECG cable disconnected.
+    // 2. Algorithms will be reset if ECG cable disconnected.
     if(EcgFlag.noCable ())
     {
         algResetFlag = ECG_RESET_FLAG_NO_CABLE;
     }
 
-    // 3. HrAlg will be reset if analysis lead changes.
+    // 3. Algorithms will be reset if analysis lead changes.
     static int previous_analysisLead  = -1 ;
     if(previous_analysisLead != analysisLead)
     {
@@ -851,7 +909,7 @@ void Ecg::ecgCheckAlgorithmResets()
         algResetFlag = ECG_RESET_FLAG_ANALYSIS_LEAD_CHANGED;
     }
 
-    // 4.HrAlg will be reset if Wire Type changes.
+    // 4.Algorithms will be reset if Wire Type changes.
     static int previous_wireType  = -1 ;
     if(previous_wireType != ECGSetting.wire ())
     {
@@ -860,7 +918,7 @@ void Ecg::ecgCheckAlgorithmResets()
     }
 
 
-    // 5. HrAlg will be reset if patient category changes.
+    // 5. Algorithms will be reset if patient category changes.
     static int previous_PatientCategory = -1 ;
 
     if(previous_PatientCategory != PatientSetting.category())
@@ -870,7 +928,7 @@ void Ecg::ecgCheckAlgorithmResets()
     }
 
 
-    // 6.HrAlg will be reset if pace detect setting changed.
+    // 6.Algorithms will be reset if pace detect setting changed.
     static int previous_PaceDetect = -1 ;
 
     if(previous_PaceDetect != ECGSetting.paceDetect())
@@ -880,10 +938,20 @@ void Ecg::ecgCheckAlgorithmResets()
     }
 
 
-    // 7.HrAlg will be reset if patient dischrged.
+    // 7.Algorithms will be reset if patient dischrged.
+    if(PatientSetting.id ()<=0)
+    {
+        algResetFlag = ECG_RESET_FLAG_PATIENT_DISCHARGED;
+    }
+
+    // 8.Algorithms will be reset if device Standby.
+    if(DeviceSetting.standby ())
+    {
+        algResetFlag = ECG_RESET_FLAG_DEVICE_STANDBY;
+    }
 
 
-    // 8.HrAlg will be reset if user push Relean button
+    // 9.Algorithms will be reset if user push Relean button
     if(ECGSetting.relearn())
     {
         algResetFlag = ECG_RESET_FLAG_RELEARN;

@@ -8,6 +8,7 @@ POD RepStatusService(qint64 timestamp,
 // @nosql
 POD RepDeviceSetting(qint64 timestamp,
                      bool demo,
+                     bool standby,
                      QMap<QString, QString> infoAlarm,
                      QMap<QString, QString> infoAnalogBoards,
                      QMap<QString, QString> infoNetwork,
@@ -247,7 +248,8 @@ POD RepGasParamResult( qint64 pId,
                        quint8 sensorconfigregister1,
                        quint8 commprotocolrev,
                        int  servicestatusregister,
-                       bool isSidestream
+                       bool isSidestream,
+                       bool isConnected
                        );
 // @nosql
 POD RepGasSetting(
@@ -308,7 +310,8 @@ POD RepEcgResult( qint64 pId,
 POD RepSpO2Result( qint64 pId,
                    qint64 timestamp,
                    qint64 counter,
-                   QVector<quint8> signalData
+                   QVector<quint8> signalData,
+                   bool beat
                    );
 
 // @nosql
@@ -366,10 +369,13 @@ POD RepIbpResult( qint64 pId,
                   );
 
 // @nosql
-POD RepIbpSignalResult( qint64 pId,
-                        qint64 timestamp,
-                        QVector<quint8> ibpData
-                        );
+POD RepIbpSignalResult(
+    qint64 pId,
+    qint64 timestamp,
+    QVector<quint8> ibpData,
+    QVector<float> ibpPressureData,
+    QVector<IBP_DATA_TYPE> rawData
+);
 // @nosql
 POD RepIbpParamResult( qint64 pId,
                        qint64 timestamp,
@@ -403,9 +409,12 @@ POD RepEcgSetting(qint64 timestamp,
                   bool smartLead,
                   int relearn,
                   QString color,
-                  int stShift,
+                  int jShift,
                   int isoShift,
-                  bool stAnalyze
+                  bool stAnalyze,
+                  int stOffset,
+                  bool stAdjust,
+                  bool noiseDetect
                   );
 
 // @nosql
@@ -415,11 +424,15 @@ POD RepEcgParamResult( qint64 pId,
                        bool beatSet,
                        int analysisLead,
                        bool learningEcg,
+                       bool canNotAnalyzeECG,
                        QMap<int, bool> leadOff,
                        QMap<int, bool> arrhythmia,
                        QMap<int, int> arrPerMinValue,
                        QMap<int, float> stValue,
-                       QVector<QVector<int>> stBeatTemplate
+                       QVector<QVector<int>> stBeatTemplate,
+                       int isoShift,
+                       int jShift,
+                       int stShift
                        );
 
 // @nosql
@@ -597,6 +610,15 @@ POD RepAlarmSetting(qint64 timestamp,
                     int pauseInterval
                     );
 
+// command that the Central sends to this bedside (SMN) and that has to be executed by another service.
+// target: 1 = NIBP ; command (NIBP): 1 = start, 2 = stop
+// @nosql
+POD RepRemoteCommand(qint64 timestamp,
+                     int target,
+                     int command,
+                     int value
+                     );
+
 // @nosql
 POD RepNetworkSetting(qint64 timestamp,
                       QString name,
@@ -668,7 +690,8 @@ POD RepPrph(
         int shutDown,
         int reboot,
         int cpuTemp,
-        int cpuTime
+        int cpuTime,
+        int lowBattery
         );
 // @nosql
 POD RepVolume(
@@ -678,6 +701,12 @@ POD RepVolume(
         int beatVolume,
         int timepieceVolume
 
+        );
+// @nosql
+POD RepBrightness(
+        qint64 timestamp,
+        int level,
+        int nightMode
         );
 // @nosql
 POD RepNotifier(
@@ -748,6 +777,15 @@ POD RepTrendEventSignal(
         QVector<Gas_DATA_TYPE> gasData,
         QVector<quint8> ibpData
         );
+// Raw ECG (lead II, RepEcgRawChosen) around an ECG alarm: 120 s before + 10 s after the alarm.
+// Exported to USB as CSV (DateTime, AlarmName, rawData) from Maintenance > Export.
+// @fk:pId->patientsetting.id
+POD RepAlarmRawEcg(
+        qint64 pId,
+        qint64 timestamp,
+        QString alarmName,
+        QVector<ECG_RAWDATA_TYPE> rawData
+        );
 // @fk:pId->patientsetting.id
 POD RepDisclosure(
         qint64 pId,
@@ -786,3 +824,8 @@ POD RepTimerSetting(qint64 timestamp,
                     int seconds,
                     int timerReminderVolume
                     );
+
+// @nosql
+POD RepHeartBeat(qint64 timestamp,
+                 qint64 counter,
+                 int source);

@@ -273,6 +273,9 @@ void	Ibp_Analysis::Auto_Scale(void)
     Data_Store.Scale_High = (Lint)(Auto_Scale_Max / Data_16_Cof) + (D / 10) + 13;
     Data_Store.Scale_Low = (Lint)(Auto_Scale_Min / Data_16_Cof) - (D / 10) - 3;
 
+    Data_Store.Scale_High += 10;
+    Data_Store.Scale_Low  -= 10;
+
     if (Data_Store.Scale_High <= 0)
     {
         Data_Store.Scale_High -= 10;
@@ -313,6 +316,7 @@ void	Ibp_Analysis::Auto_Scale(void)
 //----------------------------------------------------------------------------------------//
 void	Ibp_Analysis::Signal_Process(void)
 {
+    pressureSignalMmHg = 1.0e6f;
     Uint   W;
     Float  U;
     Float  Semi_Raw_Signal;
@@ -411,6 +415,7 @@ void	Ibp_Analysis::Signal_Process(void)
             Semi_Raw_Signal = (((Float)Z_C_S.FD - Data_Store.Zero_Offset) * Data_Store.Calib_Coeff);
             //Semi_Raw_Signal=(((Float)Z_C_S.FD_Med-Data_Store.Zero_Offset)*Data_Store.Calib_Coeff);
             Semi_Raw_Signal /= Data_16_Cof;
+            pressureSignalMmHg = Semi_Raw_Signal;
             O_Param.Semi_Raw_Sig = (Int)Semi_Raw_Signal;// output signal in normal range(mmhg)
 
             if (Data_Store.IsAlwaysAutoScale == 0)

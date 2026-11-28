@@ -31,9 +31,11 @@ private:
             WaveChannel &channel,
             const Container &samples,
             qint64 packetTimestampMs,
-            bool paceDetectEnabled)
+            bool paceDetectEnabled,
+            bool pressureData = false)
     {
         int n = int(samples.size());
+
         if(n == 0)
             return;
 
@@ -42,8 +44,15 @@ private:
         for(int i = 0; i < n; ++i)
         {
             int fromEnd = n - 1 - i;
-            qint64 ts = packetTimestampMs - qint64(fromEnd * sampleIntervalMs);
-            channel.pushPaceAwareSample(samples[i], paceDetectEnabled, ts);
+
+            qint64 ts =
+                    packetTimestampMs
+                    - qint64(fromEnd * sampleIntervalMs);
+
+            if(pressureData)
+                channel.pushPressureSample(samples[i], ts);
+            else
+                channel.pushPaceAwareSample(samples[i], paceDetectEnabled, ts);
         }
     }
 

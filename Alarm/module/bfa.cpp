@@ -65,18 +65,18 @@ void Bfa::physAlarms()
     O.alarmParameterLimLow = CS.bfiLimLow;
     O.alarmParameterValue = CS.bfi;
 
-    if (CS.status == NO_ERROR && CS.isValid && bfaAlarmActivated)
+    if (CS.status == NO_ERROR && CS.isValid && CS.bfi != BFA_INVALID_VALUE && bfaAlarmActivated)
     {
         if (CS.bfi > CS.bfiLimHigh)
         {
-            O.alarmLevel = ALARM_LEVEL_2;
+            O.alarmLevel = CS.bfiLevel;
             O.alarmMsg = "BFI HIGH";
             O.physioAlarmSituation = ALARM_SITUATION_HIGH;
             temporary.alarmParam_BFI_HIGH = O;
         }
         if (CS.bfi < CS.bfiLimLow)
         {
-            O.alarmLevel = ALARM_LEVEL_2;
+            O.alarmLevel = CS.bfiLevel;
             O.alarmMsg = "BFI LOW";
             O.physioAlarmSituation = ALARM_SITUATION_LOW;
             temporary.alarmParam_BFI_LOW = O;
@@ -89,21 +89,26 @@ void Bfa::physAlarms()
 
 void Bfa::getBFAData(RepBfa value)
 {
-    CS.bfi = value.csi ();
+    CS.bfi = value.csi();
+    CS.status = value.blockStatus();
 
-    CS.status = value.blockStatus ();
-// TODO test this when the module is off
-    qint64  validTime = QDateTime::currentDateTime().toMSecsSinceEpoch();
+    timespec ts{};
+    const bool clockReady = clock_gettime(CLOCK_MONOTONIC, &ts) == 0;
 
-    if (abs(value.timestamp () - validTime) < 5000)
-        CS.isValid = true;
-    else
-        CS.isValid = false;
+    const qint64 now = qint64(ts.tv_sec) * 1000
+                     + qint64(ts.tv_nsec) / 1000000;
+
+    const qint64 stamp = value.timestamp();
+
+    CS.isValid = clockReady
+            && stamp > 0
+            && now >= stamp
+            && now - stamp < 5000;
 
     if (CS.isModuleActive)
     {
         techAlarms();
-        physAlarms ();
+        physAlarms();
     }
 }
 
@@ -122,6 +127,7 @@ void Bfa::getBFAAlarmSettingData(RepAlarmBfaSetting value)
     bfaAlarmActivated = value.enable ().value (ALARM_BFA_ITEM_SETTING_BFA);
     CS.bfiLimHigh = value.bfaHigh ();
     CS.bfiLimLow = value.bfaLow ();
+    CS.bfiLevel = value.level().value(ALARM_BFA_ITEM_SETTING_BFA);
 }
 
 

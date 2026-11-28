@@ -11,7 +11,13 @@ class IpcPrph
     PROP(RepDeviceSetting  DeviceSetting );
     PROP(RepNotifier  AlarmNotifier );
     PROP(RepVolume  Volume);
+    PROP(RepBrightness  Brightness);
     PROP(RepEcgParamResult  EcgParamResult);
+    PROP(RepHeartBeat HeartBeat);
+    PROP(RepEcgSetting EcgSetting);
+    PROP(RepSpO2ParamResult SpO2ParamResult);
+    PROP(RepIbpParamResult   Ibp1ParamResult);
+    PROP(RepIbpParamResult   Ibp2ParamResult);
 
 
     // Send to Server

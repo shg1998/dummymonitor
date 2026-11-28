@@ -43,9 +43,18 @@ QtObject {
         SystemDateTime.setTimezones(timezone)
 
     }
+    // The date picker (a whole dialog with calendar, hour and minute lists) exists only while this menu is open: it was
+    // built at every startup (about 1 s) and nobody needs it until the Date Time menu is opened. It is created
+    // fresh when the menu opens (its reset() then shows the current time instead of the time of the boot).
+    function datePickerWanted() {
+        return GeneralSetting.menu.name === root.name
+    }
     function refresh(){
+        if (!datePickerLoader.active)
+            return          // closed menu: the picker is created, with the new locale and calendar, when it opens
         datePickerLoader.active = false;
         datePickerLoader.active = true;
+        datePickerLoader.active = Qt.binding(datePickerWanted)    // the two lines above removed the binding
     }
 
     buttons: VisualItemModel {}
@@ -83,7 +92,7 @@ QtObject {
                         height: parent.height
                         Loader{
                             id: datePickerLoader
-                            active: true
+                            active: GeneralSetting.menu.name === root.name
                             asynchronous: false
                             sourceComponent:
                             QDateTimePicker{

@@ -185,6 +185,13 @@ Item {
       //  enabled: root.enabled
         function onGasResultChanged(value) {
 
+            if (!value.isConnected) {
+                   co2.text = "--"
+                   param1.text = "--"
+                   param3.text = "--"
+                   return
+               }
+
             function formatCO2Value(value, unit) {
                  if (value === 255) return "--"
                  let number = parseFloat(value)

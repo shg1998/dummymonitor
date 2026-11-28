@@ -95,6 +95,7 @@ class IpcUi : public IpcUiSimpleSource
         void sendNIBPListSetting(RepNIBPListSetting value) override;
         void sendLayout(RepLayout value) override;
         void sendVolume(RepVolume value) override;
+        void sendBrightness(RepBrightness value) override;
         void sendFirewall(RepFirewallSetting value) override;
         void sendWifi(RepWifiSetting value) override;
 
@@ -135,6 +136,7 @@ class IpcUi : public IpcUiSimpleSource
         void sendNIBPListSettingCu(RepNIBPListSetting value);
         void sendLayoutCu(RepLayout value);
         void sendVolumeCu(RepVolume value);
+        void sendBrightnessCu(RepBrightness value);
         void sendFirewallCu(RepFirewallSetting value);
         void sendWifiCu(RepWifiSetting value);
 

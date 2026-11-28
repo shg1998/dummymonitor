@@ -126,7 +126,7 @@ flowchart LR
 
 جالب‌ترین ویژگی این ماژول: **جدول‌ها به‌صورت خودکار در Runtime** از روی فایل `ipcGlobal.rep` ساخته می‌شوند (`DB::initializeFromRep`, [`db.cpp:331`](db.cpp#L331)). هر `POD` که کامنت `@nosql` نداشته باشد، تبدیل به یک جدول SQL می‌شود.
 
-از بین ده‌ها POD تعریف‌شده در rep، فقط **۵ مورد** بدون `@nosql` هستند و در نتیجه فقط همین‌ها Persist می‌شوند:
+از بین ده‌ها POD تعریف‌شده در rep، فقط **۶ مورد** بدون `@nosql` هستند (پنج مورد زیر + `alarmrawecg`، بخش «سیگنال خام ECG آلارم») و در نتیجه فقط همین‌ها Persist می‌شوند:
 
 ```mermaid
 erDiagram
@@ -247,6 +247,18 @@ sequenceDiagram
 
 هر بار که یک آلارم جدید تریگر شود، یک قطعه‌موج **۳۲ ثانیه‌ای** (۱۶ ثانیه قبل + ۱۶ ثانیه بعد) از سیگنال اصلی مرتبط با آن آلارم (ECG/SpO2/Resp/Gas/IBP1 — بر اساس `findMainSignal`) ذخیره می‌شود.
 
+### ۴. سیگنال خام ECG آلارم (`alarmrawecg`)
+
+برای هر آلارم جدیدِ **دسته‌ی ECG** (ECG / ARR / ST، با همان `findMainSignal` ایونت‌ها) سیگنال خام لید II (`RepEcgRawChosen`) از **۱۲۰ ثانیه قبل تا ۱۰ ثانیه بعد** از آلارم ذخیره می‌شود: یک ردیف با `pId`، `timestamp`، `alarmName` (نام آیتم در `EnumALARM::ALARM_CONDITIONS`، مثلاً `ECG_PHYS_HR_LOW`) و `rawData` (`QVector<quint16>` با `qCompress`). بافر ۱۲۰ ثانیه‌ای در `DB::ecgRawBuffer` است و داده از مسیر `CU ← AnalogBoard` به سرویس DB می‌رسد (`PROP RawEcgRawChosen` در `ipcDB.rep`).
+
+خروجی CSV فقط وقتی ساخته می‌شود که از **Maintenance ← Export** درخواست شود (`RawEcgExporter`): ستون‌های `DateTime,AlarmName,rawData` و یک ردیف برای هر آلارم. تب Export فقط وقتی باز است که منوی Maintenance با رمز سرویس باز شده باشد (`Frontend/qml/extra/OpenMenu.qml`).
+
+### ۵. ضبط دستی سیگنال خام ECG (`RawEcgRecorder`)
+
+از **Maintenance ← Export ← Recording** (فقط با رمز سرویس) کاربر Start می‌زند و سیگنال خام `RepEcgRawChosen` از همان لحظه تا حداکثر **۳۰ دقیقه** (یا تا Stop) در فایل متنی `/home/Monitor/ecg_records/ecg_raw_<تاریخ_ساعت>_<مدت>s_<تعداد>smp.txt` ذخیره می‌شود: فقط عدد، نمونه‌ها با `,` جدا شده‌اند (یک خط). فرکانس نمونه‌برداری = تعداد نمونه ÷ مدت.
+
+فایل‌ها با **Copy to USB** روی `/media/usb/ecg_raw_records/` کپی می‌شوند (کنترل حجم فایل مقصد). سوییچ «Delete from this device after the copy» فقط فایل‌های کپی‌شده‌ی تأییدشده را از دستگاه پاک می‌کند و **Delete recordings** (با تأیید) همه را. ضبط شروع نمی‌شود اگر کمتر از ۲۰۰MB فضای آزاد باشد. پروتکل پیام‌ها در [`rawecgrecorder.h`](rawecgrecorder.h) آمده است؛ کار فلش مشترک با export آلارم‌هاست ([`usbstorage.cpp`](usbstorage.cpp)).
+
 ### به‌روزرسانی و ترخیص بیمار
 
 وضعیت بیمار (`RepPatientSetting.status`) سه حالت دارد که در `DB::getPatientSettingData` ([`db.cpp:1350`](db.cpp#L1350)) مدیریت می‌شود:
@@ -278,6 +290,7 @@ cutoff      = (5 × 24 × 60) + 20 = 7220 دقیقه  ≈  ۵ روز و ۲۰ د�
 | `ttrend` | برای هر `pId`، رکوردهایی که بیش از **۵ روز و ۲۰ دقیقه** از **آخرین** timestamp همان بیمار قدیمی‌ترند حذف می‌شوند |
 | `disclosure` | همان قاعده‌ی بالا |
 | `trendeventsignal` | همان قاعده‌ی بالا + یک قید اضافه: حداکثر **۱۰۰ رویداد آخر هر بیمار** نگه داشته می‌شود (با `ROW_NUMBER() OVER (PARTITION BY pId ORDER BY timestamp DESC)`) |
+| `alarmrawecg` | همان قاعده‌ی زمانی + حداکثر **۲۰۰ ردیف آخر هر بیمار** (هر ردیف ~۱۳۰ ثانیه سیگنال خام ECG است) |
 | `patientsetting` (+ فرزندانش) | بیمارانی که `isDelete IS NOT NULL` (soft-deleted از UI) هستند، **کامل و فیزیکی** حذف می‌شوند (۱ بیمار در هر اجرا، `batch_patient=1`) |
 
 > 📌 نکته‌ی مهم: Cutoff نسبت به **آخرین داده‌ی خود بیمار** حساب می‌شود، نه زمان فعلی سیستم. یعنی اگر بیماری مدت‌هاست داده‌ی جدید دریافت نکرده (مثلاً هنوز روی تخت است ولی سنسور قطع شده)، داده‌های قدیمی‌ترش هم پاک **نمی‌شوند** چون نسبت به آخرین رکورد خودش هنوز «تازه» محسوب می‌شوند.
@@ -343,6 +356,7 @@ sequenceDiagram
 | `Disclosure_OPEN` | `DisclosureReader` | پنجره‌ی ۱۵ دقیقه‌ای حول زمان درخواستی (۵ دقیقه قبل + ۱۰ دقیقه بعد)، هر رکورد معادل ۱ ثانیه |
 | `DBCOMTARGET_PATIENTLIST` | `PatientList` | `SELECT * FROM patientsetting WHERE isDelete IS NULL AND timeDischarge IS NOT NULL ORDER BY timeDischarge DESC` |
 | `DBCOMTARGET_PATIENTDELET` | `PatientList` | `UPDATE patientsetting SET isDelete=NOW() WHERE id IN (...)` (soft-delete چندتایی) |
+| `RawEcgExport_OPEN` | `RawEcgExporter` | خواندن `alarmrawecg` ردیف‌به‌ردیف و نوشتن CSV روی فلش `/media/usb` (در thread جدا) — جواب با `RawEcgExport_NOACTION` |
 | (از طریق `NibpResultChanged`) | `Parameterlist` | `SELECT ... FROM ttrend WHERE pId=? AND nibpTime IS NOT NULL ORDER BY nibpTime DESC LIMIT 20` |
 
 ### ویژگی Auto-Follow (در `TabularTrends` و `GraphicalTrends`)
@@ -478,6 +492,9 @@ SELECT * FROM patientsetting WHERE id = <همان آیدی>;   -- باید خا�
 | [`trendeventsignal.cpp`](trendeventsignal.cpp) / `.h` | ۴۷۶ / ۳۱۲ | خواندن رویدادهای آلارم |
 | [`patientlist.cpp`](patientlist.cpp) / `.h` | ۱۳۲ / ۳۱ | لیست و حذف بیمار |
 | [`parameterlist.cpp`](parameterlist.cpp) / `.h` | ۱۵۳ / ۳۳ | آخرین ۲۰ NIBP |
+| [`rawecgexporter.cpp`](rawecgexporter.cpp) / `.h` | — | export سیگنال خام ECG آلارم‌ها به CSV روی فلش (Maintenance > Export) |
+| [`rawecgrecorder.cpp`](rawecgrecorder.cpp) / `.h` | — | ضبط دستی سیگنال خام ECG (Start/Stop، حداکثر ۳۰ دقیقه) + کپی به فلش و حذف |
+| [`usbstorage.cpp`](usbstorage.cpp) / `.h` | — | mount / umount فلش، مشترک بین دو export |
 | [`TimeBuffer.h`](TimeBuffer.h) | ۷۳ | بافر حلقوی زمان‌دار برای رویدادهای آلارم |
 | [`delete_old_data.sql`](delete_old_data.sql) | ۱۰۳ | تعریف MySQL EVENT پاک‌سازی |
 | [`main.cpp`](main.cpp) | ۱۳۱ | نقطه‌ی ورود، wiring تمام سیگنال‌ها |

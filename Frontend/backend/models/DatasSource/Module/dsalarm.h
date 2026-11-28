@@ -173,6 +173,7 @@ public:
     Q_INVOKABLE void setTempLevel(int key, int value);
     Q_INVOKABLE void setEcgLevel(int key, int value);
     Q_INVOKABLE int  getEcgLevel(int key);
+    Q_INVOKABLE void setEcgStLimit(int key, float high, float low);
     Q_INVOKABLE void setSpo2Level(int key, int value);
     Q_INVOKABLE void setNibpLevel(int key, int value);
     Q_INVOKABLE void setRespLevel(int key, int value);

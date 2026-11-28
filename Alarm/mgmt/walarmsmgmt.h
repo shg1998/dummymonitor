@@ -85,6 +85,7 @@ public slots:
     void getDemoStatus(bool status);
     void getAlarmSettingData (RepAlarmSetting value);
     void handleDischarge (bool DischargeStatus);
+    void handleStandby (bool StandbyStatus);
 
 
 
@@ -137,6 +138,9 @@ private:
 
     bool previousDischarge = false;
     bool currentDischarge = false;
+
+    bool currentStandby = false;    // UI standby: no alarm until Resume Monitor
+    bool previousStandby = false;
 
     bool desiredAlarm = true;
     bool desiredAudio = false;

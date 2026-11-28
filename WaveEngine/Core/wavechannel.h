@@ -2,9 +2,11 @@
 
 #include <QRectF>
 #include <algorithm>
+#include <deque>
 
 #include "Render/ReleaseTuning.h"
 #include "SampleFifo.h"
+#include "SharedClock.h"
 #include "SweepController.h"
 #include "Common/TimedSample.h"
 #include "qcolor.h"
@@ -123,14 +125,53 @@ public:
         return m_cascadeLines;
     }
 
+    // لحظه‌ی تغییر وضعیت (جدا/وصل شدن) با ساعت مشترک ثبت می‌شه تا فقط
+    // نمونه‌هایی که بعد از اون لحظه گرفته شدن خط‌چین (یا دوباره پیوسته) بشن،
+    // نه کل سطری که قبلاً رسم شده. (نمونه‌ها با renderDelayMs تأخیر رسم می‌شن)
     void setDashed(bool dashed)
     {
+        if(dashed == m_dashed)
+            return;
+
         m_dashed = dashed;
+
+        m_dashTransitions.push_back({SharedClockNowMs(), dashed});
+
+        // اگه نمونه‌ای نمیاد که مصرفشون کنه، بی‌نهایت جمع نشن
+        while(m_dashTransitions.size() > 64)
+        {
+            m_renderDashed = m_dashTransitions.front().dashed;
+            m_dashTransitions.pop_front();
+        }
     }
 
     bool isDashed() const
     {
         return m_dashed;
+    }
+
+    // وضعیت خط‌چین برای نمونه‌ای با این timestamp؛ نمونه‌ها به ترتیب
+    // زمانی release می‌شن، پس تغییرهای گذشته همین‌جا مصرف می‌شن
+    bool dashedAt(qint64 timestampMs)
+    {
+        while(!m_dashTransitions.empty() &&
+              m_dashTransitions.front().timestampMs <= timestampMs)
+        {
+            m_renderDashed = m_dashTransitions.front().dashed;
+            m_dashTransitions.pop_front();
+        }
+
+        return m_renderDashed;
+    }
+
+    void markReleased(qint64 nowMs)
+    {
+        m_lastReleaseMs = nowMs;
+    }
+
+    qint64 lastReleaseMs() const
+    {
+        return m_lastReleaseMs;
     }
 
     void setCursorGapPixels(float pixels)
@@ -253,6 +294,8 @@ public:
             m_buffer.setActiveSize(newActiveSize);   // خودش buffer رو clear می‌کنه
 
             clearPaceMarkers();   // خط جدید -- ایندکس‌های قدیمی دیگه معتبر نیستن
+
+            clearFreezeMarkers();
 
             resetColumnTimestamp();
         }
@@ -391,6 +434,16 @@ public:
             ++m_droppedSampleCount;
     }
 
+    void pushPressureSample(float pressureMmHg, qint64 timestampMs)
+    {
+        TimedSample sample;
+        sample.value = pressureMmHg;
+        sample.timestampMs = timestampMs;
+
+        if(!m_samples.push(sample))
+            ++m_droppedSampleCount;
+    }
+
     void setPaceMarkerHeight(float fraction)
     {
         m_paceMarkerHeightFraction =
@@ -416,9 +469,84 @@ public:
 
         resetColumnTimestamp();
 
+        m_dashTransitions.clear();
+        m_renderDashed = m_dashed;
+
+        clearFreezeMarkers();
+
         m_needsCalibrationTick = true;
 
         m_calibrationVertices.clear();
+    }
+
+    // بعد از آزاد شدن فریز: نمونه‌های قدیمیِ مونده تو صف دور ریخته می‌شن
+    // و ساعت ستون‌ها از اولین نمونه‌ی جدید دوباره شروع می‌شه؛ وگرنه
+    // advanceColumnsForTimestamp کل مدت فریز رو یه‌جا جبران می‌کنه
+    // (مکان‌نما جلو می‌پره و یه خط صاف کشیده می‌شه)
+    void resumeAfterFreeze()
+    {
+        m_samples.clear();
+
+        m_pendingPaceFlag = false;
+
+        resetColumnTimestamp();
+
+        m_releaseTimer.restart();
+
+        // مدت فریز «نیومدن داده» حساب نشه (وگرنه کانال جدا‌شده یه لحظه کلاً خط‌چین می‌شه)
+        m_lastReleaseMs = SharedClockNowMs();
+    }
+
+    // ─── نشانگر فریز: تیرک آبی کم‌رنگ همون‌جایی که سیگنال موقع فریز ایستاد ───
+    // به ستون بافر وابسته‌ست (نه پیکسل) و وقتی sweep در سیکل بعدی دوباره
+    // به همون ستون برسه -- یعنی بعد از buffer.size() ستون -- پاک می‌شه
+    struct FreezeMarker
+    {
+        int index;         // آخرین ستونی که قبل از فریز نوشته شده
+        int columnsLeft;   // چند ستون دیگه نوشته بشه تا sweep به همین ستون برسه
+    };
+
+    void addFreezeMarker()
+    {
+        int count = m_buffer.size();
+
+        if(count <= 0 || m_buffer.validCount() == 0)
+            return; // هنوز چیزی رسم نشده
+
+        int lastWritten = (m_buffer.cursor() - 1 + count) % count;
+
+        m_freezeMarkers.push_back({lastWritten, count});
+    }
+
+    // به‌ازای هر ستونی که نوشته می‌شه صدا زده می‌شه
+    void advanceFreezeMarkers()
+    {
+        if(m_freezeMarkers.empty())
+            return;
+
+        for(auto &marker : m_freezeMarkers)
+            --marker.columnsLeft;
+
+        m_freezeMarkers.erase(
+                    std::remove_if(
+                        m_freezeMarkers.begin(), m_freezeMarkers.end(),
+                        [](const FreezeMarker &marker) { return marker.columnsLeft <= 0; }),
+                    m_freezeMarkers.end());
+    }
+
+    const std::vector<FreezeMarker>& freezeMarkers() const
+    {
+        return m_freezeMarkers;
+    }
+
+    void clearFreezeMarkers()
+    {
+        m_freezeMarkers.clear();
+    }
+
+    QOpenGLBuffer& freezeVbo()
+    {
+        return m_freezeVbo;
     }
 
     void accumulatePendingPaceFlag(bool flag)
@@ -515,6 +643,17 @@ public:
 
         if(msPerColumn <= 0.0)
             return;
+
+        // وقفه‌ی طولانی در داده (فریز، ماژول جدا و دوباره وصل، قطع ارتباط):
+        // به‌جای این‌که کل مدت وقفه یه‌جا با مقدار همین نمونه پر بشه و
+        // مکان‌نما جلو بپره، ساعت ستون‌ها از همین نمونه دوباره شروع می‌شه
+        constexpr double kMaxGapMs = 1000.0;
+
+        if(double(sampleTimestampMs) - m_columnTimeCursorMs > kMaxGapMs)
+        {
+            m_columnTimeCursorMs = double(sampleTimestampMs);
+            return;
+        }
 
         // سقف ایمنی: جلوگیری از حلقه‌ی خیلی طولانی/بی‌نهایت وقتی گپ
         // زمانی خیلی بزرگه (مثلاً بعد از یه وقفه‌ی طولانی یا اولین
@@ -646,6 +785,18 @@ private:
 
     bool m_dashed = false;
 
+    struct DashTransition
+    {
+        qint64 timestampMs;
+        bool dashed;
+    };
+
+    std::deque<DashTransition> m_dashTransitions;
+
+    bool m_renderDashed = false;   // وضعیت خط‌چین در لحظه‌ی آخرین نمونه‌ی release شده
+
+    qint64 m_lastReleaseMs = 0;
+
     float m_cursorGapPixels = 12.0f;
 
     float m_cursorLeadPixels = 6.0f;
@@ -673,6 +824,9 @@ private:
 
     bool m_fillEnabled = false;
     QOpenGLBuffer m_fillVbo{QOpenGLBuffer::VertexBuffer};
+
+    std::vector<FreezeMarker> m_freezeMarkers;
+    QOpenGLBuffer m_freezeVbo{QOpenGLBuffer::VertexBuffer};
 
 };
 

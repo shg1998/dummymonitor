@@ -42,6 +42,24 @@ ListView {
     property int headerSpace: width / 4
     property bool light: false
 
+    // The overlay header's height follows the view height, but the content keeps the position it got
+    // for the old (e.g. zero) height, so after the menu lays the table out the first row sits under the
+    // header until the list is dragged. Go back to the beginning once the size / visibility has settled.
+    Timer {
+        id: toBeginningTimer
+        interval: 0
+        repeat: false
+        onTriggered: {
+            if (tableView.visible && !tableView.moving && !tableView.dragging)
+                tableView.positionViewAtBeginning()
+        }
+    }
+    onHeightChanged: toBeginningTimer.restart()
+    onVisibleChanged: {
+        if (visible)
+            toBeginningTimer.restart()
+    }
+
     header: Rectangle {
         visible: tableView.visibleHeader
         id: headerItem

@@ -7,7 +7,7 @@ CONFIG -= app_bundle
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -37,6 +37,7 @@ LIBS += -L$$OUT_PWD/../SharedLib -lSharedLib
 SOURCES += \
         DataSource/dsdevice.cpp \
         DataSource/module/alarm.cpp \
+        DataSource/module/alarmlimits.cpp \
         DataSource/module/temp.cpp \
         DataSource/network/tcp.cpp \
         DataSource/module/protocol/SMN/smn.cpp \
@@ -59,7 +60,9 @@ SOURCES += \
 HEADERS += \
         DataSource/dsdevice.h \
         DataSource/module/alarm.h \
+        DataSource/module/alarmlimits.h \
         DataSource/module/temp.h \
+    DataSource/network/centrallog.h \
         DataSource/network/tcp.h \
         DataSource/module/protocol/SMN/smn.h \
         enumeration/enetwork.h \

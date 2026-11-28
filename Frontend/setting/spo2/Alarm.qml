@@ -8,6 +8,7 @@ import QtQuick.Layouts 1.15
 
 import "qrc:/qml/models"
 import "qrc:/qml/style"
+import "../../qml/models" as HrPrComponents
 
 Item {
     property alias alarmEnabled: _enabled_spo2.checked
@@ -20,9 +21,13 @@ Item {
     property int highValueValue
     property int levelValue
 
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 25
+
+
+
         RowLayout {
             width: parent.width
             height: 40

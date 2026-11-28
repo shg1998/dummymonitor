@@ -5,6 +5,7 @@ import QtQuick.Layouts 1.15
 import "qrc:/qml/extra"
 import "qrc:/qml/style"
 import "qrc:/qml/models"
+import "qrc:/setting"
 
 Rectangle {
     width: 250
@@ -52,6 +53,17 @@ Rectangle {
         //        anchors.bottomMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         //        anchors.bottom: parent.bottom
+        from: BrightnessSetting.minLevel
+        to: BrightnessSetting.maxLevel
+        stepSize: 5
+        snapMode: Slider.SnapAlways
+        // the template slider is not live by default: value would only change on release,
+        // and onMoved would keep sending the stale value
+        live: true
+        value: BrightnessSetting.level
+        onMoved: BrightnessSetting.setLevel(control.value)
+        // apply while dragging, write the setting once when the finger is lifted
+        onPressedChanged: if (!pressed) BrightnessSetting.save()
     }
     Rectangle {
         width: parent.width
@@ -76,6 +88,8 @@ Rectangle {
             Switch {
                 Layout.alignment: Qt.AlignRight
                 height: 45
+                checked: BrightnessSetting.nightMode
+                onClicked: BrightnessSetting.setNightMode(checked)
             }
         }
     }

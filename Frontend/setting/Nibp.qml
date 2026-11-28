@@ -219,6 +219,14 @@ QtObject {
             waiting: false
             duration: 500
             checked: dsNibp.nibpSetting.state === Enumerations.NIBP_STATE_START
+            // low battery: dsNibp refuses the start and main.qml shows the big message, so release the button
+            Connections {
+                target: dsNibp
+                function onStartRejectedLowBattery() {
+                    if (start_btn.checked && !dsNibp.start)
+                        start_btn.checked = false
+                }
+            }
 
             Component.onCompleted: {
                 dsNibp.start = dsNibp.nibpSetting.state === Enumerations.NIBP_STATE_START

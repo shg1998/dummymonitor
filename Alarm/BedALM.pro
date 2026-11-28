@@ -11,7 +11,7 @@ TARGET = BedALM
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -43,6 +43,8 @@ SOURCES += \
         mgmt/alarmsMgmt.cpp \
         mgmt/walarmsmgmt.cpp \
         module/arr.cpp \
+    module/batteryalarm.cpp \
+    module/heartratealarm.cpp \
         module/st.cpp \
         module/temp.cpp \
         modulealarm.cpp \
@@ -63,6 +65,8 @@ HEADERS += \
         mgmt/alarmsMgmt.h \
         mgmt/walarmsmgmt.h \
         module/arr.h \
+    module/batteryalarm.h \
+    module/heartratealarm.h \
         module/st.h \
         module/temp.h \
         modulealarm.h \

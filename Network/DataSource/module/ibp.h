@@ -28,6 +28,11 @@ public Q_SLOTS:
     void getIBP3SettingData(RepIbpSetting value);
     void getIBP4SettingData(RepIbpSetting value);
 
+    void getIBP1Signal(RepIbpSignalResult value);
+    void getIBP2Signal(RepIbpSignalResult value);
+    void getIBP3Signal(RepIbpSignalResult value);
+    void getIBP4Signal(RepIbpSignalResult value);
+
 private:
     CentralObject_IBP _IBP1;
     CentralObject_IBP _IBP2;

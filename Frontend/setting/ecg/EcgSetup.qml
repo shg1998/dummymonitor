@@ -23,6 +23,12 @@ ObjectModel {
         _wireID.model = QConverter.ecgWireTypeToList(dsEcg.isWire10())
 
         _wireID.currentIndex = wire
+
+        _gainID.currentIndex = gain     // gain may be changed by quick key (dock) too
+
+        _sourceID.currentIndex = dsEcg.ecgSetting.source
+
+        _filterID.updateCurrentIndex()
     }
 
     RowLayout {
@@ -136,6 +142,10 @@ ObjectModel {
                     dsEcg.ecgSetting.lead = newIndex !== -1 ? newIndex : 0
 
                     _default_ecg.currentIndex = lead = dsEcg.ecgSetting.lead
+
+                    // templates of old wire type are not valid anymore: relearn together with new wire,
+                    // ST Adjust goes to default lead and waits for new template (DSEcg), relearn is cleared by DSEcg
+                    dsEcg.ecgSetting.relearn = Enumerations.ECG_RELEARN_ACTIVE
 
                     dsEcg.emit_ecgSetting()
 
@@ -289,6 +299,35 @@ ObjectModel {
             }
         }
 
+        Item {
+            width: 210
+            height: parent.height
+            QText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Noise Detect") + mytrans.emptyString
+            }
+        }
+
+        Item {
+            width: 210
+            height: parent.height
+            Switch {
+                id: _noiseID
+                checked: noiseDetect
+                anchors.verticalCenter: parent.verticalCenter
+                onClicked: {
+
+                    dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
+
+                    dsEcg.ecgSetting.noiseDetect =  noiseDetect = _noiseID.checked
+                    dsEcg.emit_ecgSetting()
+
+
+                    SettingsManager.setValue("ecg/noiseDetect",noiseDetect,"Ecg")
+                }
+            }
+        }
+
         //        Item {
         //            width: 210
         //            height: parent.height
@@ -368,12 +407,16 @@ ObjectModel {
                 Component.onCompleted: updateCurrentIndex()
 
                 function updateCurrentIndex() {
+                    var actualFilter = dsEcg.ecgSetting.filter
+
                     for (var i = 0; i < model.length; ++i) {
-                        if (model[i].value === filter) {
+                        if (model[i].value === actualFilter) {
                             currentIndex = i
                             return
                         }
                     }
+
+                    currentIndex = -1
                 }
                 property bool selectionHappened: false
                 popup.onVisibleChanged: {
@@ -459,7 +502,7 @@ ObjectModel {
             height: parent.height
             QText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("HR Source")+ mytrans.emptyString
+                text: qsTr("HR/PR Source")+ mytrans.emptyString
             }
         }
 

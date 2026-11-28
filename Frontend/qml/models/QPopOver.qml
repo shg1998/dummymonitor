@@ -18,7 +18,7 @@ Popup {
                 property: "opacity"
                 from: 0
                 to: 1
-                easing: Easing.InBack
+                easing.type: Easing.InBack
                 duration: 100
             }
 
@@ -26,7 +26,7 @@ Popup {
                 property: "scale"
                 from: 0
                 to: 1
-                easing: Easing.OutBounce
+                easing.type: Easing.OutBounce
                 duration: 100
             }
         }

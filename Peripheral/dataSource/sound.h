@@ -29,9 +29,10 @@ public Q_SLOTS:
 
     void getVolume(RepVolume value);
     void getAlarmNotifier(RepNotifier value);
-    void getEcgParamResult(RepEcgParamResult value);
 
     void playSound();
+    void getHeartBeat(RepHeartBeat value);
+    void getSpO2ParamResult(RepSpO2ParamResult value);
 
 private:
     void handleAudioReadyChanged(bool ready);
@@ -77,6 +78,12 @@ private:
 
     bool hasDesiredAlarmCommand = false;
     RepNotifier desiredAlarmCommand;
+    RepSpO2ParamResult m_spo2ParamResult;
+    static int toneLevelForSpO2(float spo2);
+    int currentBeatToneLevel() const;
+
+    float m_currentSpO2 = 0.0f;
+    bool m_spo2Valid = false;
 };
 
 #endif // SOUND_H

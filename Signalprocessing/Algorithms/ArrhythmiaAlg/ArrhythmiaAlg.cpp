@@ -702,7 +702,7 @@ bool ArrhythmiaAlg::checkVTach(Int vTachPvcs, Int vTachRate)
     }
     averageRr /= vTachPvcs;
 
-    Int tempRate = (Int)60 / (averageRr / SAMPLE_RATE);
+    Int tempRate = (Int)(60 / (averageRr / SAMPLE_RATE));
 
     if (tempRate >= vTachRate)
     {
@@ -747,7 +747,7 @@ bool ArrhythmiaAlg::checkNonsusVTach(Int vTachPvcs, Int vTachRate)
             }
             averageRr /= (tempPvcCounter - 1);
 
-            Int tempRate = (Int)60 / (averageRr / SAMPLE_RATE);
+            Int tempRate = (Int)(60 / (averageRr / SAMPLE_RATE));
 
             if (tempRate >= vTachRate)
             {
@@ -790,7 +790,7 @@ bool ArrhythmiaAlg::checkVentRhythm(Int vBradyPvcs, Int vBradyRate, Int vTachRat
     }
     averageRr /= vBradyPvcs;
 
-    Int tempRate = (Int)60 / (averageRr / SAMPLE_RATE);
+    Int tempRate = (Int)(60 / (averageRr / SAMPLE_RATE));
 
     if (tempRate < vTachRate && tempRate >= vBradyRate)
     {
@@ -823,7 +823,7 @@ bool ArrhythmiaAlg::checkVentBrady(Int vBradyPvcs, Int vBradyRate)
     }
     averageRr /= vBradyPvcs;
 
-    Int tempRate = (Int)60 / (averageRr / SAMPLE_RATE);
+    Int tempRate = (Int)(60 / (averageRr / SAMPLE_RATE));
 
     if (tempRate < vBradyRate)
     {
@@ -869,7 +869,7 @@ bool ArrhythmiaAlg::checkRunPvcs(Int vBradyPvcs, Int vTachRate)
             }
             averageRr /= (tempPvcCounter - 1);
 
-            Int tempRate = (Int)60 / (averageRr / SAMPLE_RATE);
+            Int tempRate = (Int)(60 / (averageRr / SAMPLE_RATE));
 
             if (tempRate < vTachRate)
             {
@@ -1033,7 +1033,7 @@ bool ArrhythmiaAlg::checkRonT(Int hrValue)
         //NVNNN //should be same as checkPvc() pattern
         if (beatTypeBuffer[0] == NORMAL && beatTypeBuffer[1] == NORMAL && beatTypeBuffer[2] == NORMAL && beatTypeBuffer[3] == PVC && beatTypeBuffer[4] == NORMAL)
         {
-            Float rrMean = SAMPLE_RATE * 60 / hrValue;
+            Float rrMean = SAMPLE_RATE * 60.0f / hrValue;
             if (rrBuffer[3] < rrMean * 1 / 2 && rrBuffer[3] != RR_INVALID)  //1/3 -> 1/2
             {
                 if (rrBuffer[2] > 1.25 * rrMean && rrBuffer[2] != RR_INVALID)

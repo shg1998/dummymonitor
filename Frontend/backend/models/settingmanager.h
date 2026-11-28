@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QObject>
+#include <QJSValue>
 
 #include <enumeration/eecg.h>
 #include <enumeration/espo2.h>
@@ -46,10 +47,26 @@ public:
 
 
     Q_INVOKABLE QVariant getValue(const QString &key ,const QVariant &defaultValue = QVariant(),const qint8 &type = QSETTING_TYPE_STRING,const QString &group = "General") {
-        QMutexLocker locker(&mutex);
-        settings->beginGroup(group);
-        QVariant value = settings->value(key, defaultValue);
-        settings->endGroup();
+        QVariant value;
+        bool pendingFound = false;
+        {
+            // a value that has been set but is not written yet is the current value (setValue returns before the
+            // write): answer with it, and without taking the mutex that the disk write holds
+            QMutexLocker pendingLocker(&pendingMutex);
+            for (int i = pending.size() - 1; i >= 0; --i) {
+                if (pending.at(i).key == key && pending.at(i).group == group) {
+                    value = pending.at(i).value;
+                    pendingFound = true;
+                    break;
+                }
+            }
+        }
+        if (!pendingFound) {
+            QMutexLocker locker(&mutex);
+            settings->beginGroup(group);
+            value = settings->value(key, defaultValue);
+            settings->endGroup();
+        }
 
         switch (type) {
         case QSETTING_TYPE_STRING: return value.toString();
@@ -61,16 +78,20 @@ public:
         }
     }
 
-    Q_INVOKABLE void setValue(const QString &key, const QVariant &value, const QString &group = "General") {
-        QtConcurrent::run([=]() {
-            QMutexLocker locker(&mutex);
-            settings->beginGroup(group); // Use the specified group or default to "General"
-            settings->setValue(key, value);
-            settings->endGroup();
-            settings->sync(); // Ensure changes are written to the file
-            emit groupValueChanged(group, key, value); // Notify group-specific listeners
-            emit valueChanged(key, value); // Notify general listeners
-        });
+    Q_INVOKABLE void setValue(const QString &key, const QVariant &v, const QString &group = "General") {
+        // JS arrays/objects from QML may arrive as QJSValue, which QSettings cannot save (read back as invalid)
+        const QVariant value = v.userType() == qMetaTypeId<QJSValue>() ? v.value<QJSValue>().toVariant() : v;
+        bool startFlush = false;
+        {
+            QMutexLocker pendingLocker(&pendingMutex);
+            pending.append({group, key, value});
+            if (!flushScheduled) {
+                flushScheduled = true;
+                startFlush = true;
+            }
+        }
+        if (startFlush)
+            QtConcurrent::run([this]() { flushPending(); });
     }
 
     Q_INVOKABLE void beginGroup(const QString &group) {
@@ -164,7 +185,48 @@ private:
     QString organizationDomain;
     QString applicationVersion;
     QSettings *settings = nullptr;
-    QMutex mutex;
+    QMutex mutex;               // QSettings (and the file) belongs to whoever holds it
+
+    // Values set by setValue that are not in the file yet. At startup the settings pages save dozens of values; each
+    // one used to be its own task that rewrote the whole file and waited for the disk (sync) while holding `mutex`, and
+    // every getValue of the main thread waited behind them (seconds of "syscall" in the startup profile). Now the values
+    // are queued and one task writes everything that has been queued with a single sync. Lock order: mutex, then
+    // pendingMutex (getValue never holds both).
+    struct PendingWrite {
+        QString group;
+        QString key;
+        QVariant value;
+    };
+    QMutex pendingMutex;
+    QList<PendingWrite> pending;
+    bool flushScheduled = false;    // a task is writing the queue (guarded by pendingMutex)
+
+    void flushPending() {
+        for (;;) {
+            QList<PendingWrite> batch;
+            {
+                QMutexLocker locker(&mutex);
+                {
+                    QMutexLocker pendingLocker(&pendingMutex);
+                    if (pending.isEmpty()) {
+                        flushScheduled = false;
+                        return;
+                    }
+                    batch.swap(pending);
+                }
+                for (const PendingWrite &write : qAsConst(batch)) {
+                    settings->beginGroup(write.group);
+                    settings->setValue(write.key, write.value);
+                    settings->endGroup();
+                }
+                settings->sync(); // Ensure changes are written to the file
+            }
+            for (const PendingWrite &write : qAsConst(batch)) {
+                emit groupValueChanged(write.group, write.key, write.value); // Notify group-specific listeners
+                emit valueChanged(write.key, write.value); // Notify general listeners
+            }
+        }
+    }
 
     void createProfile() {
         QFile file(settingsFilePath);

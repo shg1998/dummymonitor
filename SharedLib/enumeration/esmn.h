@@ -11,48 +11,56 @@ Q_NAMESPACE
 struct CentralObject_ECG
 {
     QVector<QVector<ECG_DATA_TYPE>> Signal;
-    int heartRate;
-    int pvc;
+    int heartRate = 0;
+    int pvc = 0;
     QVector<int> stValue;
-    int gain;
-    int lead;
-    int filter;
-    int wire;
-
+    int gain = 0;
+    int lead = 0;       // SMN_ECGLEADTYPE (protocol order)
+    int filter = 0;
+    int wire = 0;
+    int sweep = 1;      // ECG_SWEEP_TYPE (12.5, 25, 50 mm/s)
 };
 struct CentralObject_SPO2
 {
     QVector<SPO2_DATA_TYPE> Signal;
-    int spo2;
-    int pr;
-    int pi;
-    int pvi;
+    float spo2 = 0;
+    float pr = 0;
+    float pi = 0;
+    float pvi = 0;
+    int sweep = 1;      // SPO2_SWEEP_TYPE (12.5, 25 mm/s)
 };
 struct CentralObject_NIBP
 {
-    int sys;
-    int dia;
-    int map;
+    int sys = 0;
+    int dia = 0;
+    int map = 0;
+    int pulse = 0;
 };
 struct CentralObject_RESP
 {
     QVector<RESP_DATA_TYPE> Signal;
-    int respRate;
-    int apnea;
-
+    int respRate = 0;
+    int apnea = 0;
+    int gain = 2;       // RESP_GAIN_TYPE (x0.25 .. x4)
+    int lead = 0;       // RESP_LEAD_TYPE (RA-LA, RA-LL)
+    int sweep = 2;      // RESP_SWEEP_TYPE (3, 6, 12.5, 25 mm/s)
 };
 struct CentralObject_TEMP
 {
-    int t1;
-    int t2;
-
+    float t1 = 0;
+    float t2 = 0;
 };
 struct CentralObject_IBP
 {
-    QVector<IBP_DATA_TYPE> Signal;
-    int sys;
-    int dia;
-    int map;
+    QVector<quint8> Signal;   // scaled 0..255 signal coming from signal processing
+    QVector<quint16> Raw;     // raw 16 bit words of the analog board (200/s), this one goes to the Central
+    int sys = 0;
+    int dia = 0;
+    int map = 0;
+    int highScale = 200;      // mmHg
+    int lowScale = -20;       // mmHg
+    int label = 0;            // IBP_LABEL_TYPE (same numbering as protocol code 1403)
+    bool active = true;       // module of this channel is switched on
 };
 struct CentralObject_CO2
 {
@@ -74,8 +82,64 @@ struct CentralObject_Alarm
 {
     QList<QMap<int, int >> list;
 };
-
-
+// alarm limits sent to the Central (codes 500-525)
+enum SMN_LIMIT_ID
+{
+    SMN_LIMIT_HR = 0,
+    SMN_LIMIT_SPO2,
+    SMN_LIMIT_RR,
+    SMN_LIMIT_T1,
+    SMN_LIMIT_T2,
+    SMN_LIMIT_DT,
+    SMN_LIMIT_NIBP_SYS,
+    SMN_LIMIT_NIBP_DIA,
+    SMN_LIMIT_NIBP_MAP,
+    SMN_LIMIT_IBP1_SYS,
+    SMN_LIMIT_IBP1_DIA,
+    SMN_LIMIT_IBP1_MAP,
+    SMN_LIMIT_IBP2_SYS,
+    SMN_LIMIT_IBP2_DIA,
+    SMN_LIMIT_IBP2_MAP,
+    SMN_LIMIT_ETCO2,
+    SMN_LIMIT_FICO2,
+    SMN_LIMIT_AWRR,
+    SMN_LIMIT_COUNT
+};
+struct CentralObject_Limit
+{
+    bool valid = false;       // the setting was received
+    bool enabled = true;      // alarm on/off
+    int level = 1;            // protocol level 1..3 (0 = off)
+    float high = 0;
+    float low = 0;
+    int extra = 0;            // apnea delay (s) for RR / AWRR
+};
+struct CentralObject_GAS
+{
+    bool active = false;                  // gas/CO2 module is used (it replaces the RESP module)
+    bool connected = true;                // the sensor delivers data (the application shows "--" for every value when it does not)
+    QVector<quint8> Signal;               // 0..255, 400 samples/s
+    float etco2 = 255;                    // in the unit of the setting, 255 = invalid
+    float fico2 = 255;
+    int awrr = 255;
+    int unit = 0;                         // GAS_CO2_UNIT : 0 %V (default of the application), 1 mmHg, 2 kPa
+    int scale = 100;                      // full scale of the waveform in the same unit
+    int apnea = 0;                        // apnea delay (s)
+};
+struct CentralObject_Patient
+{
+    bool valid = false;
+    int mode = 0;             // protocol system mode : 0 adult, 1 neonate, 2 pediatric
+    int bedNo = 0;
+    QString name;
+    QString id;
+    int gender = 0;           // protocol value: 0 unknown, 1 male, 2 female
+    int birthYear = 0;
+    int birthMonth = 0;
+    int birthDay = 0;
+    float weight = 0;
+    int height = 0;
+};
 
 struct CentralObject
 {
@@ -89,6 +153,11 @@ struct CentralObject
     CentralObject_IBP ibp3;
     CentralObject_IBP ibp4;
     CentralObject_Alarm alarm;
+    CentralObject_Patient patient;
+    CentralObject_GAS gas;
+    CentralObject_Limit limit[SMN_LIMIT_COUNT];
+    int nibpRtcp = -1;                    // cuff pressure while a measurement runs, -1 = none
+    qint64 nibpRtcpAt = 0;                // time of the last cuff pressure (ms since epoch)
 };
 enum SMN_GENERAL
 {

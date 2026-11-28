@@ -1,9 +1,9 @@
 #include "QrsAlg.h"
 
-//#include <stdio.h>
+//#include <stdio.h>	
 //#include <iostream>
 
-//extern FILE* fp_debug;    //TODO still have a debug output, remove this later, not only this line, search for others
+//extern FILE* fp_debug;    //TODO still have a debug output, remove this later, not only this line, search for others 
 
 void QrsAlg::QrsAlgInit(QrsAlgStrIn* QrsAlgIn, QrsAlgStrOut* QrsAlgOut)
 {
@@ -350,10 +350,9 @@ Int QrsAlg::QRSDet(Int datum, Uint FlgAdult_Neonate1, Int init)
         }
         else if (aPeak < 5)
         {
-            if((Float)sigAmp/200>(Float)0.25 || (Float)sigAmp/200<(Float)0.165)
+            if ((Float)sigAmp / 200 > (Float)0.25 || (Float)sigAmp / 200 < (Float)0.165)
                 aPeak = 0;
         }
-
     }
     else
     {  // Neonate , Beat with 0.2 mV Amplitude is Detect
@@ -371,7 +370,7 @@ Int QrsAlg::QRSDet(Int datum, Uint FlgAdult_Neonate1, Int init)
         tempPeak = aPeak;
         tempDelay = time_delay;
         tempQrsPeakAmp = qrsPeakAmp;
-
+        
         preBlankCnt = preBlank_Delay;
     }
     else if (!aPeak && preBlankCnt)	// If we have held onto a peak for
@@ -906,7 +905,7 @@ Int QrsAlg::notchFilt(Int x, Int init)
 
     Float y = 0;
 
-    y = x * num[0];
+    y = (Float)x * num[0];
     y += xNotch[0] * num[1];
     y += xNotch[1] * num[2];
 

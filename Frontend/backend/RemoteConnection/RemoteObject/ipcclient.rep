@@ -29,6 +29,8 @@ class IpcUi
     PROP(RepGasParamResult  GasParamData);
     PROP(RepBfa             BfaData);
     PROP(RepAlarmResult     Alarm);
+    PROP(RepRemoteCommand   RemoteCommand);
+    PROP(RepHeartBeat HeartBeat);
     //Setting
     PROP(RepDeviceSetting  DeviceSetting  );
     PROP(RepNetworkSetting NetworkSetting );
@@ -93,6 +95,7 @@ class IpcUi
 
     SLOT(void sendLayout       (RepLayout       value));
     SLOT(void sendVolume       (RepVolume       value));
+    SLOT(void sendBrightness   (RepBrightness   value));
     SLOT(void sendFirewall     (RepFirewallSetting  value));
     SLOT(void sendWifi         (RepWifiSetting  value));
 };

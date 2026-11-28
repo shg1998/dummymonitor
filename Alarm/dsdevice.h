@@ -22,6 +22,7 @@ Q_SIGNALS:
     void sendOutDeviceData (RepDeviceSetting value);
     void sendDemoStatus (bool status);
     void sendDischarge(bool discharge);
+    void sendStandby(bool standby);
 
 
 };

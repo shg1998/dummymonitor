@@ -3,38 +3,9 @@
 
 #include "../Other/Global.h"
 
-#define BEAT_SAMPLE_RATE	100
-#define BEAT_MS_PER_SAMPLE	( (Double) 1000/ (Double) BEAT_SAMPLE_RATE)
-
-#define BEAT_MS10		((Int) (10/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS20		((Int) (20/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS40		((Int) (40/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS50		((Int) (50/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS60		((Int) (60/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS70		((Int) (70/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS80		((Int) (80/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS90		((Int) (90/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS100	((Int) (100/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS110	((Int) (110/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS130	((Int) (130/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS140	((Int) (140/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS150	((Int) (150/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS250	((Int) (250/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS280	((Int) (280/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS300	((Int) (300/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS350	((Int) (350/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS400	((Int) (400/BEAT_MS_PER_SAMPLE + 0.5))
-#define BEAT_MS1000	BEAT_SAMPLE_RATE
-
 #define BEATLGTH	BEAT_MS1000
 #define MAXTYPES 8
 #define FIDMARK BEAT_MS400
-
-#define ISO_LENGTH1 BEAT_MS50
-#define ISO_LENGTH2	BEAT_MS80
-#define ISO_LIMIT	20
-
-#define INF_CHK_N	BEAT_MS40
 
 
 // Define RR interval types.

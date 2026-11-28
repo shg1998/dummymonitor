@@ -64,7 +64,6 @@ private:
         int label;
 
 
-        bool ART_CATH_DISCON_ALM_ACTIVATED;
 
         int calibMsg;
         int zeroMsg;

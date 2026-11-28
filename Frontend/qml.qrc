@@ -263,7 +263,6 @@
         <file>icons/iconpack/scalable/alarm/audio-pause.svg</file>
         <file>icons/iconpack/scalable/alarm/ack.svg</file>
         <file>icons/iconpack/scalable/alarm/alarm-ack.svg</file>
-        <file>qml/models/widget/QCCentral.qml</file>
         <file>icons/iconpack/scalable/central.svg</file>
         <file>qml/models/RShape.qml</file>
         <file>qml/models/VerticalTabView.qml</file>
@@ -349,5 +348,18 @@
         <file>setting/NIBPList.qml</file>
         <file>qml/views/QSplashView.qml</file>
         <file>icons/iconpack/about/company-logo.svg</file>
+        <file>setting/Volume.qml</file>
+        <file>qml/extra/QSignalClickArea.qml</file>
+        <file>icons/iconpack/scalable/central-link.svg</file>
+        <file>setting/AlarmSetup.qml</file>
+        <file>qml/views/QStandby.qml</file>
+        <file>qml/models/QConfirmDialog.qml</file>
+        <file>icons/iconpack/scalable/record-start.svg</file>
+        <file alias="qml/models/HrPrSourceSetting.qml">qml/models/hrprsourcesetting.qml</file>
+        <file alias="qml/models/HrPrAlarmSettings.qml">qml/models/hrpralarmsettings.qml</file>
+        <file>setting/Brightness.qml</file>
+        <file>setting/maintenance/ExportPage.qml</file>
+        <file>setting/maintenance/RecordPage.qml</file>
+        <file>qml/models/IbpPressureComboBox.qml</file>
     </qresource>
 </RCC>

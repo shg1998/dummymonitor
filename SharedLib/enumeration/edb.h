@@ -72,6 +72,18 @@ enum DBCOMTARGET {
 
     DBCOMTARGET_PatientList_NOACTION= 50,
 
+    // Maintenance > Export: raw ECG of alarms -> CSV on USB.
+    // UI sends _OPEN; the answer comes as _NOACTION: requestType = "ok" | "no_usb" | "no_data" | "busy" | "error",
+    // model = [exported row count, file name]
+    DBCOMTARGET_RawEcgExport_NOACTION= 60,
+    DBCOMTARGET_RawEcgExport_CLOSE,
+    DBCOMTARGET_RawEcgExport_OPEN,
+
+    // Maintenance > Export > Recording: manual recording of the raw ECG into text files (see rawecgrecorder.h)
+    DBCOMTARGET_RawEcgRecord_NOACTION= 70,
+    DBCOMTARGET_RawEcgRecord_CLOSE,
+    DBCOMTARGET_RawEcgRecord_OPEN,
+
     DBCOMTARGET_NUM_SIZE
 
 };

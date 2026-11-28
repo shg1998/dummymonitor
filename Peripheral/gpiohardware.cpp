@@ -74,11 +74,11 @@ void GpioHardware::initialize()
 
     setHealth(Health::Ready);
 
-    qInfo() << "GpioHardware ready:"
-            << GPIO_CHIP_NAME
-            << "red" << PIN_RED
-            << "yellow" << PIN_YELLOW
-            << "cyan" << PIN_CYAN;
+//    qInfo() << "GpioHardware ready:"
+//            << GPIO_CHIP_NAME
+//            << "red" << PIN_RED
+//            << "yellow" << PIN_YELLOW
+//            << "cyan" << PIN_CYAN;
 
     Q_EMIT readyChanged(true);
 }
@@ -264,11 +264,11 @@ void GpioHardware::scheduleRetry()
 
     ++retryAttempt;
 
-    qInfo() << "GpioHardware retry scheduled:"
-            << delay
-            << "ms"
-            << "attempt"
-            << retryAttempt;
+//    qInfo() << "GpioHardware retry scheduled:"
+//            << delay
+//            << "ms"
+//            << "attempt"
+//            << retryAttempt;
 
     setHealth(Health::Recovering);
     retryTimer.start(delay);

@@ -19,6 +19,7 @@ public Q_SLOTS:
     /* receive from server. */
     void getNibpResult(RepNibpResult value);
     void getNibpSettingData(RepNibpSetting value);
+    void getNibpRtcpResult(RepNibpRtcpResult value);
 
 private:
     CentralObject_NIBP _NIBP;

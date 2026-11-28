@@ -1,5 +1,6 @@
 #include "network.h"
 #include "Service.h"
+#include "centrallog.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -8,6 +9,8 @@
 #include <QtConcurrent>
 #include <QFuture>
 #include <QThread>
+#include <QSet>
+#include <algorithm>
 
 
 Network::Network(QObject *parent)
@@ -18,6 +21,9 @@ Network::Network(QObject *parent)
     _CentralAdress.BedNumber = 0;
     _CentralAdress.portUDP = 0;
     _CentralAdress.portTCP = 0;
+
+    // the TCP layer has to drop a link that the Central does not know any more
+    connect(&udp, &UDP::centralLinkStale, this, &UDP::centralLinkStale);
 }
 
 int Network::convertNetmaskToPrefix(const QString &netmask)
@@ -139,35 +145,92 @@ void Network::applyNetplanWithYQ(const QString &interfaceName, const QString &ip
     }
 }
 
+static bool isIPv4Text(const QString &text)
+{
+    const QStringList parts = text.trimmed().split('.');
+    if (parts.size() != 4)
+        return false;
+    return QHostAddress(text.trimmed()).protocol() == QAbstractSocket::IPv4Protocol;
+}
+
+bool Network::hasLocalAddress(const QString &ip) const
+{
+    const QHostAddress wanted(ip.trimmed());
+    return QNetworkInterface::allAddresses().contains(wanted);
+}
+
 void Network::setCentralAddressData(RepNetworkSetting value)
 {
-    if(value.ipCentral ().trimmed () == ""){
+    // an empty Central address is the request to switch the Central off
+    if(!value.isCentral() && value.ipCentral ().trimmed () == ""){
+        _centralEnabled = false;
         udp.kill ();
-        if (_CentralAdress.portUDP > 0) {
-            closePort(_CentralAdress.portUDP, Protocol::UDP, true);
-            closePort(_CentralAdress.portTCP, Protocol::TCP, true);
-        }
+        closeCentralPorts();
     }
     if(!(_CentralAdress.BedNumber > 0))
         _CentralAdress.BedNumber = 1;
 
-
-
-    if(value.ip().trimmed() != "" && value.ipCentral().trimmed () != ""){
-        _CentralAdress.IpCentral = value.ipCentral();
-        _CentralAdress.MyIp = value.ip();
+    // every field is only taken when it is meaningful, other pages send placeholders for the ones they do not edit
+    if(isIPv4Text(value.ipCentral()))
+        _CentralAdress.IpCentral = value.ipCentral().trimmed();
+    if(isIPv4Text(value.ip()))
+        _CentralAdress.MyIp = value.ip().trimmed();
+    if(value.mac().trimmed() != "")
         _CentralAdress.MAC = value.mac();
+    if(value.portUDP() > 0)
         _CentralAdress.portUDP = value.portUDP();
+    if(value.portTCP() > 0)
         _CentralAdress.portTCP = value.portTCP();
-    }
 }
 
 void Network::onDisconnectSocket(){
-    udp.kill ();
-    qDebug() << "Waiting to restart Central connection...";
-    if (_CentralAdress.portTCP > 0) {
-        qDebug() << "Re-running centralStart()...";
-        centralStart();
+    qDebug() << "Central link lost, waiting for the Central to connect again...";
+    // the UDP side stays up and identifies this bedside again with the next status packet of the Central
+    udp.linkLost();
+    if (_centralEnabled && _CentralAdress.portTCP > 0) {
+        centralStart();     // does nothing more than refresh when it is already running
+    }
+}
+
+// RepNetworkResult.status carries the Central connection state to the UI (1 = connected)
+void Network::setCentralConnected(bool connected)
+{
+    udp.setTcpConnected(connected);
+    NetworkResult.setStatus(connected ? 1 : 0);
+    Q_EMIT sendOutNetworkData(NetworkResult);
+}
+
+// the Central connection is always on : it is started at boot whatever the saved isCentral flag is
+void Network::restoreFromSettings(RepNetworkSetting value)
+{
+    if (value.timestamp() <= 0)
+        return;
+    value.setIsCentral(true);
+    qDebug() << "Starting the Central connection";
+    getNetworkSetting(value);
+}
+
+// close the link of the old bed / address and identify with the current ones (the Central connects again by itself)
+void Network::reidentify()
+{
+    udp.releaseIdentify();      // the new address is final now
+    if (!_centralEnabled)
+        return;
+    centralLog("Bed number / address changed, identifying again");
+    // The TCP layer closes the links that belong to the old address / bed. A link that was accepted after the new
+    // address was applied is already on the new address and is kept (the Central found it by itself, e.g. at boot).
+    Q_EMIT dropLinksBefore(_addressAppliedMs.load() > 0 ? _addressAppliedMs.load()
+                                                       : QDateTime::currentMSecsSinceEpoch());
+    udp.forceIdentify();
+}
+
+// the address change is finished : run the request that came in the meantime
+void Network::netplanFinished()
+{
+    _netplanBusy = false;
+    if (_netplanPending) {
+        _netplanPending = false;
+        getNetworkSetting(_pendingSetting);
     }
 }
 
@@ -183,30 +246,66 @@ void Network::getNetworkSetting(RepNetworkSetting value)
         return;
     }
 
+    setCentralAddressData(value);
+
+    const bool isDhcp = (value.ipMethod() == 1) || (value.ip().toUpper() == "DHCP");
+
     if(value.isCentral()){
+        _centralEnabled = true;
+    }
+
+    // Selecting "Central" (isCentral) only starts the connection. The interface is configured when a message carries an
+    // address, or at start when the saved address is not on the interface (static address that was not applied).
+    const bool hasAddress = value.ip().trimmed() != "";
+    const bool needInterfaceConfig = hasAddress && (!value.isCentral() || (!isDhcp && !hasLocalAddress(value.ip())));
+
+    if(needInterfaceConfig) {
+
+        QString ifaceName = value.name();
+        if (ifaceName.isEmpty()) ifaceName = "eth0";
+
+        QString ip = value.ip();
+        QString gateway = value.gateway();
+        QString subnet = value.subnetMask();
+        // The same request comes again while it is still being applied (at boot : saved settings of the backend, then
+        // the UI sends them again). Applying netplan twice restarts the interface twice, and every restart cuts the
+        // link that the Central made in between (connected, dropped, connected).
+        const QString key = QStringList({ifaceName, ip, gateway, subnet, isDhcp ? "1" : "0"}).join('|');
+        if (_netplanBusy) {
+            if (key != _netplanKey) {       // another address : after this one
+                _pendingSetting = value;
+                _netplanPending = true;
+            }
+            qDebug() << "Address change already in progress, not applied again";
+            return;
+        }
+        _netplanBusy = true;
+        _netplanKey = key;
+        _addressAppliedMs = 0;
+
+        const bool restartCentral = _centralEnabled;
+        // Until the new address is applied the Central must not be told about this bedside : it would connect to the
+        // old address, and that link is lost again when the address changes (connected, dropped, connected).
+        // 6 s wait + netplan (10 s at most) + margin. reidentify() releases the hold earlier.
+        if (restartCentral)
+            udp.holdIdentify(40000);
+        QtConcurrent::run([=]() {
+            applyNetplanWithYQ(ifaceName, ip, gateway, subnet, isDhcp);
+            _addressAppliedMs = QDateTime::currentMSecsSinceEpoch();
+            QThread::sleep(6);
+            QMetaObject::invokeMethod(this, "sendInterfacesOnly", Qt::QueuedConnection);
+            if (restartCentral) {
+                QMetaObject::invokeMethod(this, "centralStart", Qt::QueuedConnection);
+                // the address of this bedside changed : the Central has to learn it
+                QMetaObject::invokeMethod(this, "reidentify", Qt::QueuedConnection);
+            }
+            QMetaObject::invokeMethod(this, "netplanFinished", Qt::QueuedConnection);
+        });
+    } else if(value.isCentral()) {
         centralStart();
     } else {
-
-        setCentralAddressData(value);
-
-        if(value.ip().trimmed() != "") {
-
-            QString ifaceName = value.name();
-            if (ifaceName.isEmpty()) ifaceName = "eth0";
-
-            bool isDhcp = (value.ipMethod() == 1) || (value.ip().toUpper() == "DHCP");
-            QString ip = value.ip();
-            QString gateway = value.gateway();
-            QString subnet = value.subnetMask();
-            QtConcurrent::run([=]() {
-                applyNetplanWithYQ(ifaceName, ip, gateway, subnet, isDhcp);
-                QThread::sleep(6);
-                QMetaObject::invokeMethod(this, "sendInterfacesOnly", Qt::QueuedConnection);
-            });
-        } else {
-            qDebug() << "refresh :))";
-            sendInterfacesOnly ();
-        }
+        qDebug() << "refresh :))";
+        sendInterfacesOnly ();
     }
 }
 
@@ -251,6 +350,8 @@ QVariantList Network::getSystemFirewallRules()
     */
 
     QList<int> defaultPorts = {22, 80, 443,3306};
+    QSet<QString> inboundSeen;
+    QSet<QString> outboundSeen;
     for(int p : defaultPorts) {
         QVariantMap rule;
         rule["port"] = QString::number(p);
@@ -285,6 +386,11 @@ QVariantList Network::getSystemFirewallRules()
             portMap[port] = newRule;
         }
 
+        // ufw applies the first matching rule, so only the first rule of each port/direction counts
+        QSet<QString> &seen = isOutboundRule ? outboundSeen : inboundSeen;
+        if (seen.contains(port)) continue;
+        seen.insert(port);
+
         QVariantMap currentRule = portMap[port];
         if (isOutboundRule) {
             currentRule["outbound"] = isAllow;
@@ -315,17 +421,21 @@ void Network::getFirewallSetting(RepFirewallSetting value)
         QString port = QString::number(portInt);
         QStringList commands;
 
-        commands << QString("sudo ufw delete allow in %1").arg(port);
-        commands << QString("sudo ufw delete deny in %1").arg(port);
+        // rules have no effect while ufw is inactive
+        enableFirewallIfNeeded();
+
+        // an older rule for this port (e.g. "3306/tcp" added by SetupWizard/openPort) would still match
+        // first and win over the new one, so remove every rule on this port before adding the new ones
+        deleteFirewallRules(port);
 
         if (inbound) {
             commands << QString("sudo ufw allow in %1").arg(port);
         } else {
             commands << QString("sudo ufw deny in %1").arg(port);
+            // ufw only filters new connections; drop the ones already established to this port (best effort)
+            commands << QString("sudo -n conntrack -D -p tcp --orig-port-dst %1").arg(port);
+            commands << QString("sudo -n conntrack -D -p udp --orig-port-dst %1").arg(port);
         }
-
-        commands << QString("sudo ufw delete allow out %1").arg(port);
-        commands << QString("sudo ufw delete deny out %1").arg(port);
 
         if (outbound) {
             commands << QString("sudo ufw allow out %1").arg(port);
@@ -350,6 +460,36 @@ void Network::getFirewallSetting(RepFirewallSetting value)
         NetworkResult.setFirewall(firewallRules);
         Q_EMIT sendOutNetworkData(NetworkResult);
     });
+}
+
+void Network::enableFirewallIfNeeded()
+{
+    QString status = Command("sudo ufw status");
+
+    if (status.contains("Status: inactive")) {
+        qDebug() << "🛡️ UFW is inactive. Enabling...";
+        Command("sudo ufw --force enable");
+    }
+}
+
+void Network::deleteFirewallRules(const QString &port)
+{
+    // "[ 3] 3306/tcp   ALLOW IN   Anywhere" , "[ 7] 3306 (v6)   DENY IN   Anywhere (v6)" , ...
+    QRegularExpression rulePattern(QString("^\\[\\s*(\\d+)\\]\\s+%1(/(tcp|udp))?\\s")
+                                   .arg(QRegularExpression::escape(port)));
+
+    QList<int> ruleNumbers;
+    const QStringList lines = Command("sudo ufw status numbered").split('\n');
+    for (const QString &line : lines) {
+        QRegularExpressionMatch match = rulePattern.match(line.trimmed());
+        if (match.hasMatch())
+            ruleNumbers.append(match.captured(1).toInt());
+    }
+
+    // delete from the bottom up so the remaining numbers stay valid
+    std::sort(ruleNumbers.begin(), ruleNumbers.end(), std::greater<int>());
+    for (int number : ruleNumbers)
+        Command(QString("sudo ufw --force delete %1").arg(number));
 }
 
 void Network::sendInterfacesOnly()
@@ -498,7 +638,12 @@ void Network::getPatientSetting(RepPatientSetting value)
     qDebug()<<"Ptime: "<<value.timestamp ();
     qDebug()<<"patient: "<<value.bedNo ();
     if  (value.timestamp ()>0){
+        // The address and the port of the Central link do not come from here : they follow the bed number in the
+        // network settings (Adapters), and a change of them closes the link and identifies again (TCP::getNetworkSetting,
+        // getNetworkSetting). Reacting here too would drop a good link at boot, when the bed number is corrected
+        // from the saved one.
         _CentralAdress.BedNumber = value.bedNo ();
+        udp.setBedNumber(_CentralAdress.BedNumber);
     }
 }
 
@@ -818,6 +963,7 @@ void Network::setIP(QString ip)
 void Network::patient(int bed)
 {
     _CentralAdress.BedNumber = bed;
+    udp.setBedNumber(bed);
 }
 
 void Network::openPort(int port, Protocol proto, bool inbound)
@@ -882,13 +1028,39 @@ void Network::centralStart()
     qDebug() << _CentralAdress.MyIp;
     qDebug() << _CentralAdress.IpCentral;
 
-    QHostAddress myip(_CentralAdress.MyIp);
     QHostAddress centralip(_CentralAdress.IpCentral);
-    if (QAbstractSocket::IPv4Protocol == myip.protocol())
-        if (QAbstractSocket::IPv4Protocol == centralip.protocol()){
-            qDebug()<< "Trying to start udp :)";
-            openPort(_CentralAdress.portUDP, Protocol::UDP, true);
-            openPort(_CentralAdress.portTCP, Protocol::TCP, true);
-            udp.run(_CentralAdress);
-        }
+    // the own address is optional here : it is taken from the interface when it is not configured
+    if (QAbstractSocket::IPv4Protocol == centralip.protocol() && _CentralAdress.portUDP > 0){
+        qDebug()<< "Trying to start udp :)";
+        syncFirewallPorts();
+        udp.run(_CentralAdress);
+    }
+}
+
+void Network::closeCentralPorts()
+{
+    if (!_portsOpened)
+        return;
+    if (_openedUdpPort > 0)
+        closePort(_openedUdpPort, Protocol::UDP, true);
+    if (_openedTcpPort > 0)
+        closePort(_openedTcpPort, Protocol::TCP, true);
+    _portsOpened = false;
+    _openedUdpPort = _openedTcpPort = 0;
+}
+
+// The TCP port follows the bed number, so the firewall rules are changed when the port changes
+void Network::syncFirewallPorts()
+{
+    if (_portsOpened && (_openedUdpPort != _CentralAdress.portUDP || _openedTcpPort != _CentralAdress.portTCP))
+        closeCentralPorts();
+    if (_portsOpened)
+        return;
+    if (_CentralAdress.portUDP > 0)
+        openPort(_CentralAdress.portUDP, Protocol::UDP, true);
+    if (_CentralAdress.portTCP > 0)
+        openPort(_CentralAdress.portTCP, Protocol::TCP, true);
+    _openedUdpPort = _CentralAdress.portUDP;
+    _openedTcpPort = _CentralAdress.portTCP;
+    _portsOpened = true;
 }

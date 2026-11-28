@@ -8,6 +8,7 @@ import QtQuick.Layouts 1.15
 import "qrc:/qml/extra"
 import "qrc:/qml/style"
 import "qrc:/qml/models"
+import "qrc:/setting"
 
 Rectangle {
     width: 200
@@ -17,23 +18,16 @@ Rectangle {
     color: Colors.theme.background
     property var initialize
 
-    property bool qrsStatus: SettingsManager.getValue("volume/qrsStatus",false,Enumerations.QSETTING_TYPE_BOOL,"Volume")
-    property int  qrsVolume: SettingsManager.getValue("volume/qrsVolume",50,Enumerations.QSETTING_TYPE_INT,"Volume")
-    property int  alarmVolume: SettingsManager.getValue("volume/alarmVolume",50,Enumerations.QSETTING_TYPE_INT,"Volume")
+    property bool qrsStatus: VolumeSetting.qrsStatus
+    property int  qrsVolume: VolumeSetting.qrsVolume
+    property int  alarmVolume: VolumeSetting.alarmVolume
     //    layer.enabled: true
     //    layer.effect: QElevationEffect {
     //        elevation: 15
     //    }
 
     function init(){
-        dsDevice.volumeSetting.alarmVolume = alarmVolume
-        if(qrsStatus){
-            dsDevice.volumeSetting.beatVolume = qrsVolume
-        }else{
-            dsDevice.volumeSetting.beatVolume = 0
-        }
-
-        dsDevice.emit_volumeSetting()
+        VolumeSetting.init()
     }
 
     Behavior on color {
@@ -67,13 +61,11 @@ Rectangle {
             height: parent.height * 0.2
 
             value: alarmVolume
-            from: 1
+            from: 0
             to: 10
+            minimumValue: 1
             onValueChanged: {
-                alarmVolume = alarmVolumeID.value
-                dsDevice.volumeSetting.alarmVolume = value
-                dsDevice.emit_volumeSetting()
-                SettingsManager.setValue("volume/alarmVolume",alarmVolume,"Volume")
+                VolumeSetting.setAlarmVolume(value)
             }
         }
 
@@ -99,12 +91,7 @@ Rectangle {
             enabled: qrsStatusID.checked
             opacity: qrsStatusID.checked ? 1 : 0.5
             onValueChanged: {
-                qrsVolume = qrsVolumeID.value
-                if(qrsStatus){
-                    dsDevice.volumeSetting.beatVolume = value
-                    dsDevice.emit_volumeSetting()
-                    SettingsManager.setValue("volume/qrsVolume",qrsVolume,"Volume")
-                }
+                VolumeSetting.setQrsVolume(value)
             }
         }
     }
@@ -135,32 +122,14 @@ Rectangle {
                 checked: qrsStatus
                 height: 45
                 onClicked:{
-                    qrsStatus = qrsStatusID.checked
-
-                    if(qrsStatus){
-                        dsDevice.volumeSetting.beatVolume = qrsVolume
-                        dsDevice.emit_volumeSetting()
-                    }
-                    else{
-                        dsDevice.volumeSetting.beatVolume = 0
-                        dsDevice.emit_volumeSetting()
-                    }
-
-                    SettingsManager.setValue("volume/qrsStatus",qrsStatus,"Volume")
+                    VolumeSetting.setQrsStatus(qrsStatusID.checked)
                 }
 
 
             }
         }
     }
-    initialize:Item {
-        Connections {
-            target: dsDevice
-            function onInitialize(){
-                Qt.callLater(init);
-              //  console.log("Volume Initialize")
-            }
-        }
-    }
+    // initialization is handled by VolumeSetting (setting/Volume.qml)
+    initialize:Item {}
 
 }

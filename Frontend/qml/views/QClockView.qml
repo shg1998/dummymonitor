@@ -8,7 +8,9 @@ import "qrc:/qml/models"
 import "qrc:/setting"
 Loader{
     asynchronous: false
-  //  active: true
+    // built right after the first frame of the window (main.qml dockWanted), so the clock shows up a moment after
+    // the window; still long before the replica connects
+    active: window.dockWanted
     sourceComponent:
         Rectangle {
         id: timeView

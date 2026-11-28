@@ -18,3 +18,8 @@ void ipcDTSMN::sendNetworkData(RepNetworkResult value)
 {
     Q_EMIT sendNetworkDataCu(value);
 }
+
+void ipcDTSMN::sendRemoteCommand(RepRemoteCommand value)
+{
+    Q_EMIT sendRemoteCommandCu(value);
+}

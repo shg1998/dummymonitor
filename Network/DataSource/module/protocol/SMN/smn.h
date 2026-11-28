@@ -41,6 +41,15 @@ public slots:
     void getSMN_TEMP(const struct CentralObject_TEMP&);
     void getSMN_IBP(const struct CentralObject_IBP&, int chanel);
     void getSMN_ALARM(const struct CentralObject_Alarm&);
+    void getSMN_PATIENT(const struct CentralObject_Patient&);
+    // waveform / setting inputs that are not part of the parameter structs
+    void getSMN_IBP_SIGNAL(const QVector<quint8> &signal, int chanel);
+    void getSMN_IBP_RAW(const QVector<quint16> &signal, int chanel);
+    void getSMN_IBP_SETTING(int chanel, int highScale, int lowScale, int label, bool active);
+    void resendPatient();
+    void getSMN_LIMIT(int id, float high, float low, bool enabled, int level, int extra);
+    void getSMN_GAS(const struct CentralObject_GAS&);
+    void getSMN_NIBP_RTCP(int pressure);
     void doWork();
     void requestWork();
     void abort();
@@ -56,12 +65,16 @@ private slots:
     void removeAll();
 
 private:
+    // _CObject is shared by every SMN instance (Ecg, Spo2, ... and the sender in TCP), so the lock
+    // protecting it has to be shared as well
+    static QMutex &sharedMutex();
+
     char seq;
     uint8_t HostToSmn_CheckSum;
 
     bool _abort;
     bool _working;
-    QMutex mutex;
+    QMutex &mutex;
     int contfile;
 
 };

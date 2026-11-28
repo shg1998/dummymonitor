@@ -61,10 +61,9 @@ QMap<QString, QVariant> DSNetwork::getInterface(QString interfaceName)
         interface = m_wlanInterfaces.value(interfaceName);
     }
 
+    // Only the lookup. The setting is not sent here : it holds whatever the pages wrote into it so far, and sending it
+    // at start changed the Central port / address of the Network service.
     m_networkSetting.setInterface(interface);
-    if (isfirstTime) {
-        emit_networkSetting();
-    }
     isfirstTime = false;
     return interface;
 }

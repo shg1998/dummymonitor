@@ -41,6 +41,7 @@ private slots:
     void openSerialPort();
     void closeSerialPort();
     void sendDefaultGASData();
+    void sendDisconnectedParam();
     void onSensorTimeout();
 
     void writeData(const QByteArray &data);

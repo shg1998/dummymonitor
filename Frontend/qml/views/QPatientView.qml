@@ -13,7 +13,9 @@ import "qrc:/src/js/utilitis.js" as JSUtils
 
 Loader{
     asynchronous: false
-   // active: true
+    // built right after the first frame of the window (main.qml dockWanted), so the header's patient box shows up a
+    // moment after the window; still long before the replica connects
+    active: window.dockWanted
     sourceComponent:
         Rectangle {
         id: root
@@ -45,7 +47,8 @@ Loader{
             anchors.verticalCenter: parent.verticalCenter
             iconSize: BaseSize.patientView.height? (BaseSize.patientView.height * 0.6) : 34
             fontSize: 34
-            text: dsPatient.patientSetting.bedNo ? dsPatient.patientSetting.bedNo + 1 : ""
+            // bedNo is the index of the bed combo box (0 = bed 1), so 0 is a valid bed and has to be shown too
+            text: dsPatient.patientSetting.bedNo >= 0 ? dsPatient.patientSetting.bedNo + 1 : ""
             icon {
                 icon {
                     name: "bed"

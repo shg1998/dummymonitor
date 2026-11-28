@@ -34,6 +34,9 @@
 #include "recordercoordinator.h"
 #include "timedchannelbuffer.h"
 
+#include <array>
+#include <QQueue>
+
 
 // DEMO files
 #define DEMO_TEMP ":/demofiles/demofiles/demo_temp.txt"
@@ -169,7 +172,7 @@ private slots:
     void CmdSendSequencer();
     void CmdSendSPO2Sequencer();
     float masimoRound_10(quint16 Input,quint16 Limit,quint16 Divide,quint8 DigitPoint);
-    RepSpO2Result deCodeSpo2Signal(quint8 w1,quint8 w2);
+    RepSpO2Result deCodeSpo2Signal(quint8 w1, quint8 w2, bool beat = false);
     quint8 checkSUM(uint8_t len,SMM_CODE code);
     quint8 checkSUM_Rainbow(qint16 seq);
     quint16 Byte2Word(quint8 byte1, quint8 byte2);
@@ -387,6 +390,24 @@ private:
     bool   m_spo2HasTimestamp = false;
     static constexpr double kSpo2NominalIntervalMs = 10.0; // 1000/100Hz
 
+
+    struct MasimoTxCommand
+    {
+        quint8 command {0};
+        std::array<quint8, 6> data {};
+    };
+
+    void enqueueMasimoCommand(
+        quint8 command,
+        const std::array<quint8, 6> &data);
+
+    void startNextMasimoCommand();
+
+    QQueue<MasimoTxCommand> _masimoCommandQueue;
+    std::array<quint8, 6> HostToMasimo_Data {};
+
+    bool _masimoCommandInProgress {false};
+    bool _masimoWaveformConfigRequested {false};
 };
 
 

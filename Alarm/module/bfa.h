@@ -6,6 +6,7 @@
 #include "rep_ipcGlobal_merged.h"
 #include "enumeration/ealarm.h"
 #include "modulealarm.h"
+#include "enumeration/ebfa.h"
 
 using namespace EnumALARM;
 
@@ -48,7 +49,7 @@ private:
         // others
         int     status;
         bool    isValid; // BUG false when no data is coming.
-        bool    isModuleActive = false; // false when no module
+        bool    isModuleActive = false; // true when module is active in maintenance
     };
     currentSituation CS = currentSituation();
 

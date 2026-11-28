@@ -35,12 +35,14 @@ HEADERS += \
         enumeration/etype.h \
         enumeration/eui.h \
         extra/groupproperty.h \
+        extra/ibppressure.h \
         extra/propertyhelper.h \
         extra/qconst.h \
         extra/qconverter.h \
         extra/qenumeration.h \
         extra/qfontloader.h \
         extra/qutilitis.h \
+        heartrateselector.h \
         ipcGlobal.rep \
         recordercoordinator.h \
         timedchannelbuffer.h \

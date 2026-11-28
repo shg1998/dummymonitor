@@ -125,6 +125,7 @@ private:
         int     serviceStatusReg;
         int     sensorErrorReg;
         bool    noSensorFlag = true;
+        bool    firstTime = true;
 
 
 

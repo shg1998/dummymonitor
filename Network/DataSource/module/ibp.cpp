@@ -44,20 +44,40 @@ void Ibp::getIBP4Result(RepIbpParamResult value)
 
 void Ibp::getIBP1SettingData(RepIbpSetting value)
 {
+    getSMN_IBP_SETTING(1, value.highScale(), value.lowScale(), value.label(), value.isModuleActive());
+}
 
+void Ibp::getIBP1Signal(RepIbpSignalResult value)
+{
+    getSMN_IBP_RAW(value.rawData(), 1);
 }
 
 void Ibp::getIBP2SettingData(RepIbpSetting value)
 {
+    getSMN_IBP_SETTING(2, value.highScale(), value.lowScale(), value.label(), value.isModuleActive());
+}
 
+void Ibp::getIBP2Signal(RepIbpSignalResult value)
+{
+    getSMN_IBP_RAW(value.rawData(), 2);
 }
 
 void Ibp::getIBP3SettingData(RepIbpSetting value)
 {
+    getSMN_IBP_SETTING(3, value.highScale(), value.lowScale(), value.label(), value.isModuleActive());
+}
 
+void Ibp::getIBP3Signal(RepIbpSignalResult value)
+{
+    getSMN_IBP_RAW(value.rawData(), 3);
 }
 
 void Ibp::getIBP4SettingData(RepIbpSetting value)
 {
+    getSMN_IBP_SETTING(4, value.highScale(), value.lowScale(), value.label(), value.isModuleActive());
+}
 
+void Ibp::getIBP4Signal(RepIbpSignalResult value)
+{
+    getSMN_IBP_RAW(value.rawData(), 4);
 }

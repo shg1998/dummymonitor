@@ -21,7 +21,7 @@ ObjectModel {
 //        enabled_extreme_brady = all_enabled
 //        enabled_extreme_tachy = all_enabled
         enabled_ront = all_enabled
-        enabled_hr_pr = all_enabled
+        // HR (enabled_hr_pr) belongs to the ECG alarm tab, not to the arrhythmia list
         enabled_multiform_pvc = all_enabled
         enabled_pvc = all_enabled
         enabled_bigeminy = all_enabled
@@ -41,6 +41,12 @@ ObjectModel {
         enabled_afib = all_enabled
         enabled_pvcsPerMin = all_enabled
 
+        applyArrEnables()
+    }
+
+    // sends all arrhythmia on/off states to the alarm service and saves them
+    // (used by All On / All Off / Lethals Only)
+    function applyArrEnables() {
         dsAlarm.setEcgEnable(Enumerations.ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_ASYSTOLE,enabled_systole)
         dsAlarm.setEcgEnable(Enumerations.ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_VFIB_VTACH,enabled_vfib_vtach)
         dsAlarm.setEcgEnable(Enumerations.ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_VTACH,enabled_vtach)

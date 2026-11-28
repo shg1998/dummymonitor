@@ -514,3 +514,8 @@ void WaveSettingsController::autoScaleCallbackGas(int value)
 {
     m_registry.gas().t_highScale.text = QString::number(value);
 }
+
+void WaveSettingsController::setGasSignalValid(bool valid)
+{
+    m_registry.gas().setDashed(!valid);
+}

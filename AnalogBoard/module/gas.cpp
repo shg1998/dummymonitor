@@ -41,6 +41,8 @@ void GAS::openSerialPort()
                _watchdogTimer->stop();
                if(!_defaultDataTimer->isActive())
                    _defaultDataTimer->start(50);
+
+               sendDisconnectedParam();
     }
 
 }
@@ -56,7 +58,20 @@ void GAS::closeSerialPort()
         if(!_defaultDataTimer->isActive())
             _defaultDataTimer->start(50);
 
+    sendDisconnectedParam();
 
+}
+
+// سنسور IRMA/ISA در حالت عادی ۲۰ فریم در ثانیه می‌فرستد (داک §2.2)؛ نیامدن فریم یعنی ماژول/کابل
+// جدا شده. isConnected=false به WaveEngine می‌گوید سیگنال CO2 را خط‌چین کند.
+void GAS::sendDisconnectedParam()
+{
+    myGasParamData.setIsConnected(false);
+
+    RepGasParamResult defaultParam;
+    defaultParam.setIsConnected(false);
+    defaultParam.setTimestamp(SharedClockNowMs());
+    emit sendOutGASParamData(defaultParam);
 }
 
 void GAS::sendDefaultGASData()
@@ -87,9 +102,7 @@ void GAS::onSensorTimeout()
         {
             _defaultDataTimer->start(50); // دقیقاً هم‌نرخ با سنسور واقعی
 
-            RepGasParamResult defaultParam;
-            defaultParam.setTimestamp(SharedClockNowMs());
-            emit sendOutGASParamData(defaultParam); // فقط یک‌بار
+            sendDisconnectedParam(); // فقط یک‌بار
         }
 }
 
@@ -201,6 +214,9 @@ void GAS::getSimulatorGASData(RepGas value)
 
 void GAS::getSimulatorGASParamData(RepGasParamResult value)
 {
+    // سنسور شبیه‌سازی‌شده همیشه وصل و در حالت Measurement است (وگرنه WaveEngine خط‌چین نشانش می‌دهد)
+    value.setIsConnected(true);
+    value.setSensormoderegister(EnumGAS::Measurement);
     value.setTimestamp (SharedClockNowMs());
     emit sendOutGASParamData(value);
 }
@@ -244,6 +260,8 @@ void GAS::dataAnalyst()
     if(checkSUM(len))
     {
         _defaultDataTimer->stop(); // دیتای واقعی معتبره، دیگه نیازی به فلت‌لاین نیست
+
+        myGasParamData.setIsConnected(true); // فریم سالم از سنسور رسید => ماژول وصل است
 
         RepGas myGasData;
 

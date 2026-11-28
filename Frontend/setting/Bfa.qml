@@ -22,7 +22,7 @@ QtObject {
     property string icon: "resp-config"
     property var tabs: [qsTr("Alarm")+ mytrans.emptyString, qsTr("Setup")+ mytrans.emptyString]
     property int count: tabs.length
-    property int currentTabIndex:1
+    property int currentTabIndex:0
     property bool isOnInit: false
 
     property var buttons
@@ -33,7 +33,7 @@ QtObject {
     property var alarm
     property var setup
 
-    property bool alarmEnabled: SettingsManager.getValue("bfa/enabled",Enumerations.BFA_OFF,Enumerations.QSETTING_TYPE_INT,"BFA")
+    property bool alarmEnabled: SettingsManager.getValue("bfa/enabled", false, Enumerations.QSETTING_TYPE_BOOL, "BFA")
     property int lowValue:SettingsManager.getValue("bfa/alarm/lowValue",34,Enumerations.QSETTING_TYPE_INT,"BFA")
     property int highValue:SettingsManager.getValue("bfa/alarm/highValue",36,Enumerations.QSETTING_TYPE_INT,"BFA")
     property int level:SettingsManager.getValue("bfa/alarm/level",Enumerations.ALARM_LEVEL_2,Enumerations.QSETTING_TYPE_INT,"BFA")
@@ -112,12 +112,23 @@ QtObject {
                 Switch {
                     id: _enabled_bfa
                     checked: alarmEnabled
-                    onCheckedChanged: {
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
-                        alarmEnabled = _enabled_bfa.checked
-                        dsAlarm.setBfaEnable(Enumerations.ALARM_BFA_ITEM_SETTING_BFA, alarmEnabled)
+                    onToggled: {
+                        dsDevice.playeSound(3)
+
+                        root.alarmEnabled = checked
+
+                        dsAlarm.setBfaEnable(
+                            Enumerations.ALARM_BFA_ITEM_SETTING_BFA,
+                            root.alarmEnabled
+                        )
 
                         dsAlarm.emit_alarmBfaSetting()
+
+                        SettingsManager.setValue(
+                            "bfa/enabled",
+                            root.alarmEnabled,
+                            "BFA"
+                        )
                     }
 
                     anchors.verticalCenter: parent.verticalCenter
@@ -221,6 +232,7 @@ QtObject {
                         dsAlarm.setBfaLevel(Enumerations.ALARM_BFA_ITEM_SETTING_BFA,level)
 
                         dsAlarm.emit_alarmBfaSetting()
+                        SettingsManager.setValue("bfa/alarm/level", level, "BFA")
                     }
                 }
             }

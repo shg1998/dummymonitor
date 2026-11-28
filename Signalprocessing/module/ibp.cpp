@@ -19,6 +19,13 @@ Ibp::Ibp(QObject *parent) : QObject(parent)
 
 //============================================================START
 //DON'T CHANGE ANY THING IN FOLLOWING FUNCTIONS  "Aalizadeh"
+void Ibp::getPatientSettingData(RepPatientSetting value)
+{
+    alvandIbp1.IBPPatientSetting = value ;
+    alvandIbp2.IBPPatientSetting = value ;
+    alvandIbp3.IBPPatientSetting = value ;
+    alvandIbp4.IBPPatientSetting = value ;
+}
 void Ibp::getIDeviceSettingData(RepDeviceSetting value)
 {
     alvandIbp1.IBPDeviceSetting = value ;
@@ -93,7 +100,6 @@ void Ibp::getIBP1SettingData(RepIbpSetting value)
     qDebug()<<"sign:\t"<<value.sign ();
     qDebug()<<"ppvMeasurement:\t"<<value.ppvMeasurement ();
     qDebug()<<"alwaysAutoScale:\t"<<value.alwaysAutoScale ();
-    qDebug()<<"artCathDisconnectALM:\t"<<value.artCathDisconnectALM ();
     qDebug()<<"grid:\t"<<value.grid ();
     qDebug()<<"calib:\t"<<value.calib ();
     qDebug()<<"zero:\t"<<value.zero ();
@@ -121,6 +127,12 @@ void Ibp::getIBP4SettingData(RepIbpSetting value)
 
 void Ibp::mainIBP(Ibp_Analysis& Analysis_Ibp)
 {
+    if(Analysis_Ibp.IBPDeviceSetting.standby () || Analysis_Ibp.IBPPatientSetting.id ()<=0)
+    {
+        ibpInitSetting(Analysis_Ibp);
+        return;
+    }
+
     ibpExtractSetting(Analysis_Ibp) ;
     ibpExecuteAlg(Analysis_Ibp) ;
     ibpCollectResult(Analysis_Ibp) ;
@@ -143,9 +155,11 @@ void Ibp::ibpInitSetting(Ibp_Analysis& Analysis_Ibp)
     Analysis_Ibp.Data_Store.Scale_Value             = 100;      //from UI - USELESS! //SCALE_MID_SIG= (SCALE_HIGH_SIG+SCALE_LOW_SIG)/2
     Analysis_Ibp.Data_Store.Label                   = 0;        //from UI // 0 = IBP , 1 = ART , 2 = PAP , 3 = CVP , 4 = LAP , 5 = RAP , 6 = LVP , 7 = RVP , 8 = ICP
     Analysis_Ibp.Data_Store.Calib_Adjust_Pressure   = 100;      //from UI 49~300
-    Analysis_Ibp.Data_Store.Flag_DisCathAlarm       = 0;        //from UI //0=OFF  //1=ON
+    Analysis_Ibp.Data_Store.Flag_DisCathAlarm       = 1;        //Always enabled
     Analysis_Ibp.Data_Store.IsAlwaysAutoScale       = 0;        //from UI //0=OFF  //1=ON
     Analysis_Ibp.Data_Store.Cmnd                    = 0;        //from UI //bitwise OR(|) with one or more from: 0x01: zero , 0x02: calib , 0x04 : Auto_Scale
+
+    Analysis_Ibp.Data_Store.Scaled_Signal           = 128;      //reset graphical signal
 }
 
 void Ibp::ibpExtractSetting(Ibp_Analysis& Analysis_Ibp)
@@ -159,7 +173,7 @@ void Ibp::ibpExtractSetting(Ibp_Analysis& Analysis_Ibp)
     Analysis_Ibp.Data_Store.Scale_Low              = Analysis_Ibp.IBPSetting.lowScale();
     Analysis_Ibp.Data_Store.Label                  = Analysis_Ibp.IBPSetting.label();
     Analysis_Ibp.Data_Store.Calib_Adjust_Pressure  = Analysis_Ibp.IBPSetting.calibValue();
-    Analysis_Ibp.Data_Store.Flag_DisCathAlarm      = Analysis_Ibp.IBPSetting.artCathDisconnectALM();
+    Analysis_Ibp.Data_Store.Flag_DisCathAlarm      = 1; // Always enabled
     //Analysis_Ibp.Data_Store.IsAlwaysAutoScale      = Analysis_Ibp.IBPSetting.alwaysAutoScale();           //new alwaysAutoScale method perform in UI: call "adjustscale" button every 5 seconds
 
     if(Analysis_Ibp.IBPDeviceSetting.demo()==true)
@@ -188,16 +202,30 @@ void Ibp::ibpExtractSetting(Ibp_Analysis& Analysis_Ibp)
 void Ibp::ibpExecuteAlg(Ibp_Analysis& Analysis_Ibp)
 {
     QVector<quint8> mydata;
-    for(quint16 sampleCounter=0;sampleCounter<Analysis_Ibp.IBPData.ibpData().size();sampleCounter++)
+    QVector<float> pressureData;
+
+    const int sampleCount = Analysis_Ibp.IBPData.ibpData().size();
+
+    mydata.reserve(sampleCount);
+    pressureData.reserve(sampleCount);
+
+    for(quint16 sampleCounter = 0;
+        sampleCounter < Analysis_Ibp.IBPData.ibpData().size();
+        sampleCounter++)
     {
-        Analysis_Ibp.Data_Store.Raw_Signal = Analysis_Ibp.IBPData.ibpData().at(sampleCounter);
+        Analysis_Ibp.Data_Store.Raw_Signal =
+                Analysis_Ibp.IBPData.ibpData().at(sampleCounter);
+
         Analysis_Ibp.Main();
 
         mydata.append(Analysis_Ibp.Data_Store.Scaled_Signal);
+        pressureData.append(Analysis_Ibp.pressureSignalMmHg);
     }
 
-    //Collect UI signal
     Analysis_Ibp.IBPSignalResult.setIbpData(mydata);
+    //Raw words of the analog board (central)
+    Analysis_Ibp.IBPSignalResult.setRawData(Analysis_Ibp.IBPData.ibpData());
+    Analysis_Ibp.IBPSignalResult.setIbpPressureData(pressureData);
 }
 
 void Ibp::ibpCollectResult(Ibp_Analysis& Analysis_Ibp)

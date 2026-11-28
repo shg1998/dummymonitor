@@ -38,8 +38,11 @@ ObjectModel {
             ComboBox {
                 id: _gas
                 font.pixelSize: 30
-                currentIndex: gasProduct
-                model:QConverter.gasProductToList()
+                currentIndex: gasProduct === Enumerations.GAS_OFF ? 0 : 1
+                model: [
+                    QConverter.gasProductToString(Enumerations.GAS_OFF),
+                    QConverter.gasProductToString(Enumerations.GAS_CO2)
+                ]
                 property bool selectionHappened: false
                 popup.onVisibleChanged: {
                         if (popup.visible) {

@@ -103,6 +103,7 @@ private:
 
     QTimer _periodicTimer;
     bool _stopIsManual = false;
+    bool _standby = false;      // UI standby: no recording until Resume Monitor
     int _downSampleNumber = 2;
     int _gain = EnumECG::ECG_GAIN_4;
     float _currentGain = 1.0f;

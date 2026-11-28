@@ -27,6 +27,9 @@ QGridLayout {
         Layout.rowSpan: 166
         Layout.columnSpan: 148
         color: "transparent"
+        QSignalClickArea {
+            page: Enumerations.PAGE_FULL_PARAMETER
+        }
     }
     BodyLayout {
         id: verticalAreaID
@@ -61,7 +64,8 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 0
                     minimumPixelSize: 90
-                    lableheight: parent.height * 0.20
+                    lableheight: Math.round(spo2Item.height * 0.20)
+                    lableWidth: Math.round(width * 0.23)
                   //  lablePixelSize: 12//minimumPixelSize * 0.145
                     alarmMinPixelSize: minimumPixelSize / 4.5
                     onLongPressedChanged: parent.setBorderColor(
@@ -82,8 +86,11 @@ QGridLayout {
                 QSpo2Item {
                     id: spo2Item
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
                     minimumPixelSize: 90
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                   //  lablePixelSize: 12//minimumPixelSize * 0.145
                     alarmMinPixelSize: minimumPixelSize / 4.5
                     onLongPressedChanged: parent.setBorderColor(
@@ -108,7 +115,10 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 2
                     minimumPixelSize: 90
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                  //   lablePixelSize: 12//minimumPixelSize * 0.145
                     alarmMinPixelSize: minimumPixelSize / 4.5
                     onLongPressedChanged: parent.setBorderColor(
@@ -132,6 +142,10 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 2
                     minimumPixelSize: 90
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
+                    lableheight: ecgItem.lableheight
                  //   lableheight: parent.height * 0.20
                     lablePixelSize: 22//minimumPixelSize * 0.18
                   //  alarmMinPixelSize: minimumPixelSize / 4.5
@@ -154,9 +168,20 @@ QGridLayout {
                     id: ibp1Item
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     ibpchannel:Enumerations.IBP_CHANNEL_1
+                    pressureFontSideSpace: 50
+                    centerPressureRow: true
+                    pressurePairSideSpace: 36
+                    pixelSize: 92
+                    ppvHorizontalOffset: 6
+                    ppvFontScale: 1.15
                     property int index: 3
                     minimumPixelSize: 58
-                    lableheight: parent.height * 0.20
+                    systolicLabelGap: 8
+                    lableheight: ecgItem.lableheight
+                    fitPressureLayout: true
+                    pressureLabelBaseFontSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: Math.max(ecgItem.label.width, pressureLayoutLabelWidth)
                 //    lablePixelSize: 22//minimumPixelSize * 0.145
                     alarmBottomMargin: 5
                     alarmMinPixelSize: minimumPixelSize / 3
@@ -179,10 +204,21 @@ QGridLayout {
                     id: ibp2Item
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     ibpchannel:Enumerations.IBP_CHANNEL_2
+                    pressureFontSideSpace: 50
+                    centerPressureRow: true
+                    pressurePairSideSpace: 36
+                    pixelSize: 92
+                    ppvHorizontalOffset: 6
+                    ppvFontScale: 1.15
                     property int index: 3
                     minimumPixelSize: 58
-                    lableheight: parent.height * 0.20
-               //     lablePixelSize: 22//minimumPixelSize * 0.145
+                    systolicLabelGap: 8
+                    lableheight: ecgItem.lableheight
+                    fitPressureLayout: true
+                    pressureLabelBaseFontSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: Math.max(ecgItem.label.width, pressureLayoutLabelWidth)
+                    //     lablePixelSize: 22//minimumPixelSize * 0.145
                     alarmBottomMargin: 5
                     alarmMinPixelSize: minimumPixelSize / 3
                     onLongPressedChanged: parent.setBorderColor(
@@ -203,9 +239,11 @@ QGridLayout {
                 QNibpItem {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 0
-                    lableWidth: width * 0.20
+                    lableWidth: Math.round(ecgItem.label.width * 1.15)
                     minimumPixelSize: 40
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                   //  lablePixelSize: 18//minimumPixelSize * 0.145
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.NIBP_COLOR)
@@ -223,6 +261,7 @@ QGridLayout {
         Layout.columnSpan: 148
         radius: 15
         Layout.leftMargin: 5
+        Layout.topMargin: 5
 
         QGridLayout {
             rows: 100
@@ -250,11 +289,14 @@ QGridLayout {
                     id:timepieceItem
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     minimumPixelSize: 58
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: Math.round(ecgItem.label.width * 0.8)
                     lablePixelSize: 22//minimumPixelSize * 0.25
                     alarmMinPixelSize: minimumPixelSize / 3
                     onLongPressedChanged: parent.setBorderColor(
-                                              longPressed, QConst.IBP2_COLOR)
+                                              longPressed, color)
                     onColorChanged: {
                         if (parent)
                             parent.itemColor = color
@@ -271,8 +313,11 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 1
                     lableWidth: parent.width * 0.20
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
                     lablePixelSize: 22//minimumPixelSize * 0.25
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
+                    label.width: ecgItem.label.width
                     minimumPixelSize: 35
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.TEMP_COLOR)
@@ -290,8 +335,11 @@ QGridLayout {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_FULL_PARAMETER
                     property int index: 1
                     lableWidth: parent.width * 0.20
-                    lableheight: parent.height * 0.20
+                    lableheight: ecgItem.lableheight
+                    label.width: ecgItem.label.width
                  //   lablePixelSize: minimumPixelSize * 0.145
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 55
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.TEMP_COLOR)

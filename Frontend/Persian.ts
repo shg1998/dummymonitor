@@ -998,6 +998,12 @@ all the arrtythmia alarms?</source>
         <translation>تشخیص pace</translation>
     </message>
     <message>
+        <location filename="setting/ecg/EcgSetup.qml" line="248"/>
+        <source>Noise Detect</source>
+        <translatorcomment>تشخیص نویز</translatorcomment>
+        <translation>تشخیص نویز</translation>
+    </message>
+    <message>
         <location filename="setting/ecg/EcgSetup.qml" line="252"/>
         <source>Sweep</source>
         <translatorcomment>Sweep</translatorcomment>

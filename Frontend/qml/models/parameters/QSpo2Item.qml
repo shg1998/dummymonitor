@@ -41,6 +41,13 @@ Item {
         return Math.round(value * multiplier) / multiplier
     }
 
+    // PI is always shown with two decimals (e.g. 1.50), "--" when there is no value
+    function formatPi(value) {
+        if (value === undefined || value === null || isNaN(value) || value === 0)
+            return "--"
+        return Number(value).toFixed(2)
+    }
+
 
     Component.onCompleted: {
         root.setting = Spo2Setting
@@ -273,7 +280,7 @@ Item {
                 txtparam2.text = qsTr("PR")
                 param2.text = value.pr === 0 ? "--" : value.pr
                 txtparam1.text = qsTr("PI")
-                param1.text = value.pi === 0 ? "--" : round(value.pi, 2)
+                param1.text = formatPi(value.pi)
                 //  txtparam3.text = "PVI"
                 //  param3.text = value.pvi === 0 ? "--" : value.pvi
                 break;
@@ -281,7 +288,7 @@ Item {
                 //   txtparam3.text = "PR"
                 //  param3.text = value.pr === 0 ? "--" : value.pr
                 txtparam1.text = qsTr("PI")
-                param1.text = value.pi === 0 ? "--" : round(value.pi, 2)
+                param1.text = formatPi(value.pi)
                 txtparam2.text = qsTr("PVI")
                 param2.text = value.pvi === 0 ? "--" : value.pvi
                 break;

@@ -118,6 +118,7 @@ public:
     void setRespSignalValid(bool valid);
     void setIbp1SignalValid(bool valid);
     void setIbp2SignalValid(bool valid);
+    void setGasSignalValid(bool valid);
 
     void setEcg12SignalValid(int lead,bool valid);
 
@@ -126,6 +127,7 @@ public:
 
     void updateChannel(WaveChannel &channel);
     void drawChannel(WaveChannel &channel);
+    void drawLineStrip(WaveChannel &channel, int first, int count, bool forceDashed);
 
     void startSignal();
     void stopSignal();
@@ -146,13 +148,24 @@ public:
 
     void drawPaceMarkers(WaveChannel &channel);
 
+    void drawFreezeMarkers(WaveChannel &channel);
 
+    void updateIbpScaleText(
+        int channel,
+        int unit,
+        int highScale,
+        int lowScale);
 
 
 private:
 
 
     QOpenGLShaderProgram m_program;
+
+    int m_ibp1LowScale = 50;
+    int m_ibp1HighScale = 120;
+    int m_ibp2LowScale = 50;
+    int m_ibp2HighScale = 120;
 
 
     static constexpr int WaveWidth = 1920;

@@ -10,6 +10,7 @@ import QtQuick.Layouts 1.15
 
 import "qrc:/qml/models"
 import "qrc:/qml/style"
+import "../../qml/models" as HrPrComponents
 
 Item {
     id: root
@@ -30,6 +31,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 25
+
 
         RowLayout {
             width: parent.width

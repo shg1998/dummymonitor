@@ -1,6 +1,7 @@
 #include "waverenderer.h"
 #include "Core/SharedClock.h"
 #include "Core/DisplayCalibration.h"
+#include "extra/ibppressure.h"
 
 
 WaveRenderer::WaveRenderer()
@@ -30,7 +31,7 @@ WaveRenderer::WaveRenderer()
 
     ibp1.setColor(Qt::red);
 
-    ibp2.setColor(Qt::red);
+    ibp2.setColor(QColor("#1E90FF"));
 
     gas.setColor(Qt::yellow);
 
@@ -67,8 +68,8 @@ WaveRenderer::WaveRenderer()
 
     ibp2.setVisible (false);
     ibp2.t_title.text = "IBP";
-    ibp2.t_title.color = QColor(Qt::red).darker(150);
-    ibp2.t_sweep.color =  QColor(Qt::red).darker(150);
+    ibp2.t_title.color = ibp2.color().darker(150);
+    ibp2.t_sweep.color = ibp2.color().darker(150);
     ibp2.t_highScale.color =  QColor(Qt::white).darker(150);
     ibp2.t_midScale.color =  QColor(Qt::white).darker(150);
     ibp2.t_lowScale.color =  QColor(Qt::white).darker(150);
@@ -186,14 +187,14 @@ void WaveRenderer::initialize()
                 QOpenGLShader::Vertex,
                 R"(
 
-attribute vec2 position;
+               attribute vec2 position;
 
-void main()
-{
-    gl_Position = vec4(position,0.0,1.0);
-}
+               void main()
+               {
+                   gl_Position = vec4(position, 0.0, 1.0);
+               }
 
-)");
+               )");
 
     m_program.addShaderFromSourceCode(
                 QOpenGLShader::Fragment,
@@ -231,6 +232,7 @@ void main()
         channel.paceVbo().create();
         channel.fillVbo().create();
         channel.calibrationVbo().create();
+        channel.freezeVbo().create();
 
 
         channel.vbo().bind();
@@ -257,6 +259,8 @@ void main()
         lead.paceVbo().create();
 
         lead.calibrationVbo().create();
+
+        lead.freezeVbo().create();
 
         lead.vbo().bind();
 
@@ -317,6 +321,8 @@ void WaveRenderer::render()
 
         drawChannel(channel);
 
+        drawFreezeMarkers(channel);
+
         drawPaceMarkers(channel);
 
 
@@ -327,6 +333,8 @@ void WaveRenderer::render()
     for(auto &lead : m_ecgFullScreen){
 
         drawChannel(lead);
+
+        drawFreezeMarkers(lead);
 
         drawPaceMarkers(lead);
 
@@ -490,8 +498,13 @@ void WaveRenderer::labelCallbackIbp(int value)
 
 void WaveRenderer::rengeCallbackIbp(int highScale, int lowScale)
 {
-    m_settings.rengeCallbackIbp(highScale,lowScale);
+    if(highScale <= lowScale)
+        return;
 
+    m_ibp1LowScale = lowScale;
+    m_ibp1HighScale = highScale;
+
+    m_settings.rengeCallbackIbp(highScale, lowScale);
 }
 
 void WaveRenderer::isActiveCallbackIbp(bool value)
@@ -516,7 +529,13 @@ void WaveRenderer::labelCallbackIbp2(int value)
 
 void WaveRenderer::rengeCallbackIbp2(int highScale, int lowScale)
 {
-    m_settings.rengeCallbackIbp2( highScale, lowScale);
+    if(highScale <= lowScale)
+        return;
+
+    m_ibp2LowScale = lowScale;
+    m_ibp2HighScale = highScale;
+
+    m_settings.rengeCallbackIbp2(highScale, lowScale);
 }
 
 void WaveRenderer::isActiveCallbackIbp2(bool value)
@@ -642,6 +661,11 @@ void WaveRenderer::setIbp2SignalValid(bool valid)
     m_settings.setIbp2SignalValid(valid);
 }
 
+void WaveRenderer::setGasSignalValid(bool valid)
+{
+    m_settings.setGasSignalValid(valid);
+}
+
 void WaveRenderer::setEcg12SignalValid(int lead, bool valid)
 {
     m_settings.setEcg12SignalValid(lead,valid);
@@ -682,6 +706,11 @@ void WaveRenderer::updateChannel(WaveChannel &channel)
         }
     }
 
+    // فریز یعنی سیگنال دقیقاً همین‌جا بایسته -- حتی نمونه‌های مونده تو صف
+    // (renderDelayMs) هم دیگه رسم نمی‌شن
+    if(m_freezed)
+        return;
+
     if(channel.samples().empty())
         return;
 
@@ -721,17 +750,51 @@ void WaveRenderer::updateChannel(WaveChannel &channel)
     {
         channel.samples().pop(sample);
 
+        bool dashed = channel.dashedAt(sample.timestampMs);
+
         channel.advanceColumnsForTimestamp(
                     sample.timestampMs,
                     [&](int writeIndex)
         {
+            channel.buffer().setDashed(writeIndex, dashed);
+
             if(visible)
             {
-                float y = (float(sample.value) - 128.0f) / 128.0f;
+                const bool pressureChannel =
+                        (&channel == &ibp1 || &channel == &ibp2);
+
+                float y = (sample.value - 128.0f) / 128.0f;
+
+                if(pressureChannel)
+                {
+                    const float low =
+                            (&channel == &ibp1)
+                            ? m_ibp1LowScale
+                            : m_ibp2LowScale;
+
+                    const float high =
+                            (&channel == &ibp1)
+                            ? m_ibp1HighScale
+                            : m_ibp2HighScale;
+
+                    float fraction = 0.5f;
+
+                    if(sample.value < 1.0e6f && high > low)
+                    {
+                        fraction = std::clamp(
+                                    (sample.value - low) / (high - low),
+                                    0.0f,
+                                    1.0f);
+                    }
+
+                    y = 2.0f * fraction - 1.0f;
+                }
 
                 Vertex vertex =
                         channel.transform().map(
-                            writeIndex, channel.buffer().size(), y);
+                            writeIndex,
+                            channel.buffer().size(),
+                            y);
 
                 channel.vbo().write(
                             writeIndex * sizeof(Vertex),
@@ -761,6 +824,7 @@ void WaveRenderer::updateChannel(WaveChannel &channel)
                 else
                     channel.removePaceMarker(writeIndex);
             }
+            channel.advanceFreezeMarkers();
             channel.buffer().advanceCursor();
         });
 
@@ -770,6 +834,9 @@ void WaveRenderer::updateChannel(WaveChannel &channel)
 
         ++released;
     }
+
+    if(released > 0)
+        channel.markReleased(SharedClockNowMs());
 
     if(visible)
     {
@@ -782,6 +849,7 @@ void WaveRenderer::drawChannel(WaveChannel &channel)
 {
     if(!channel.isVisible())
         return;
+
 
 
     // ─── محاسبه‌ی مستطیل کلیپ (مختصات OpenGL: مبدأ پایین-چپ) ───
@@ -947,6 +1015,16 @@ void WaveRenderer::drawChannel(WaveChannel &channel)
 
     glLineWidth(2.0f);
 
+    // خط‌چین فقط برای ستون‌هایی که بعد از جدا شدن رسم شدن (drawLineStrip).
+    // ولی اگه بعد از جدا شدن اصلاً نمونه‌ای نمیاد، چیزی هم بعد از اون
+    // نقطه رسم نمی‌شه -- اون موقع کل سیگنال خط‌چین می‌شه
+    constexpr qint64 kNoDataDashedMs = 1000;
+
+    bool forceDashed =
+            channel.isDashed() && !m_freezed &&
+            SharedClockNowMs() - channel.lastReleaseMs() > kNoDataDashedMs;
+
+
     // هر ردیف کسکید جدا رسم می‌شود تا خط قطری بین
     // انتهای یک ردیف و ابتدای ردیف بعدی کشیده نشود
     for(int row = 0; row < lines; ++row)
@@ -962,6 +1040,8 @@ void WaveRenderer::drawChannel(WaveChannel &channel)
 
         int rowValidEnd =
                 std::min(rowEnd, validCount);
+
+
 
         if(cursor > rowStart && cursor < rowValidEnd)
         {
@@ -989,26 +1069,29 @@ void WaveRenderer::drawChannel(WaveChannel &channel)
 
             if(frontStart < rowValidEnd)
             {
-                glDrawArrays(
-                            GL_LINE_STRIP,
+                drawLineStrip(
+                            channel,
                             frontStart,
-                            rowValidEnd - frontStart);
+                            rowValidEnd - frontStart,
+                            forceDashed);
             }
 
             if(gapStart > rowStart)
             {
-                glDrawArrays(
-                            GL_LINE_STRIP,
+                drawLineStrip(
+                            channel,
                             rowStart,
-                            gapStart - rowStart);
+                            gapStart - rowStart,
+                            forceDashed);
             }
         }
         else
         {
-            glDrawArrays(
-                        GL_LINE_STRIP,
+            drawLineStrip(
+                        channel,
                         rowStart,
-                        rowValidEnd - rowStart);
+                        rowValidEnd - rowStart,
+                        forceDashed);
         }
     }
 
@@ -1017,6 +1100,41 @@ void WaveRenderer::drawChannel(WaveChannel &channel)
     channel.vbo().release();
 
     glDisable(GL_SCISSOR_TEST);
+
+}
+
+// یک بازه‌ی LINE_STRIP رو به تکه‌های پیوسته با وضعیت خط‌چین یکسان
+// می‌شکنه و هر تکه رو با uDashed خودش رسم می‌کنه. هر تکه یک ورتکس با
+// تکه‌ی بعدی هم‌پوشانی داره تا محل تغییر (جدا/وصل شدن) خط قطع نشه.
+void WaveRenderer::drawLineStrip(WaveChannel &channel, int first, int count, bool forceDashed)
+{
+    if(count <= 0)
+        return;
+
+    const WaveBuffer &buffer = channel.buffer();
+
+    int end = first + count;
+
+    int runStart = first;
+
+    while(runStart < end)
+    {
+        bool dashed = forceDashed || buffer.isDashed(runStart);
+
+        int runEnd = runStart + 1;
+
+        while(runEnd < end &&
+              (forceDashed || buffer.isDashed(runEnd)) == dashed)
+            ++runEnd;
+
+        int drawEnd = std::min(runEnd + 1, end);
+
+        m_program.setUniformValue("uDashed", dashed ? 1.0f : 0.0f);
+
+        glDrawArrays(GL_LINE_STRIP, runStart, drawEnd - runStart);
+
+        runStart = runEnd;
+    }
 }
 
 void WaveRenderer::startSignal()
@@ -1056,19 +1174,32 @@ void WaveRenderer::resetSignal()
 
 void WaveRenderer::freezeSignal(bool enable)
 {
+    // تیرک فریز همون‌جایی که سیگنال هر کانال ایستاده
+    if(enable && !m_freezed)
+    {
+        for(auto &channel : m_channels)
+            channel.addFreezeMarker();
+
+        for(auto &lead : m_ecgFullScreen)
+            lead.addFreezeMarker();
+    }
+
     m_freezed = enable;
     m_ingestor.setFreezed(enable);
 
     if(!enable)
     {
+        // ادامه‌ی رسم دقیقاً از همون نقطه‌ای که فریز شده بود
         for(auto &channel : m_channels)
         {
             channel.timeline().reset();
+            channel.resumeAfterFreeze();
         }
 
         for(auto &lead : m_ecgFullScreen)
         {
             lead.timeline().reset();
+            lead.resumeAfterFreeze();
         }
     }
 }
@@ -1298,6 +1429,80 @@ void WaveRenderer::drawPaceMarkers(WaveChannel &channel)
 
 }
 
+void WaveRenderer::drawFreezeMarkers(WaveChannel &channel)
+{
+    if(!channel.isVisible())
+        return;
+
+    if(channel.freezeMarkers().empty())
+        return;
+
+    int count = channel.buffer().size();
+
+    int lines = channel.cascadeLines() > 0 ? channel.cascadeLines() : 1;
+
+    int pointsPerLine = count / lines;
+
+    if(pointsPerLine < 2)
+        pointsPerLine = count;
+
+    float pixelsPerSample = channel.rect().width() / float(pointsPerLine);
+
+    int leadSamples = 0;
+
+    if(pixelsPerSample > 0.0f)
+        leadSamples = int(channel.cursorLeadPixels() / pixelsPerSample + 0.5f);
+
+    // ارتفاع تیرک نسبت به ارتفاع ردیف
+    constexpr float kFreezeMarkerHeight = 0.8f;
+
+    std::vector<Vertex> vertices;
+
+    for(const auto &marker : channel.freezeMarkers())
+    {
+        // sweep به چند ستونیِ تیرک رسیده (ناحیه‌ی lead جلوی مکان‌نما که
+        // داده‌ی قدیمی‌اش پاک شده) -- همراه داده‌ی زیرش محو بشه
+        if(marker.columnsLeft - 1 <= leadSamples)
+            continue;
+
+        Vertex top, bottom;
+
+        channel.transform().columnBounds(
+                    marker.index, count,
+                    kFreezeMarkerHeight,
+                    top, bottom);
+
+        vertices.push_back(top);
+        vertices.push_back(bottom);
+    }
+
+    if(vertices.empty())
+        return;
+
+    channel.freezeVbo().bind();
+
+    channel.freezeVbo().allocate(
+                vertices.data(),
+                int(vertices.size() * sizeof(Vertex)));
+
+    int location = m_program.attributeLocation("position");
+    glVertexAttribPointer(location, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
+    glEnableVertexAttribArray(location);
+
+    QColor c("#87CEFA");   // آبی کم‌رنگ
+    m_program.setUniformValue(
+                "uColor",
+                QVector4D(c.redF(), c.greenF(), c.blueF(), 1.0f));
+    m_program.setUniformValue("uDashed", 0.0f);
+
+    glLineWidth(4.0f);
+
+    glDrawArrays(GL_LINES, 0, int(vertices.size()));
+
+    glDisableVertexAttribArray(location);
+    channel.freezeVbo().release();
+}
+
 void WaveRenderer::resize(int w,int h)
 {
 
@@ -1330,4 +1535,30 @@ void WaveRenderer::resize(int w,int h)
         lead.setPixelPerMM(pixelPerMM);
     }
 
+}
+
+void WaveRenderer::updateIbpScaleText(
+    int channel,
+    int unit,
+    int highScale,
+    int lowScale)
+{
+    if ((channel != 1 && channel != 2) || highScale <= lowScale)
+        return;
+
+    WaveChannel &wave = channel == 1 ? ibp1 : ibp2;
+
+    const auto text = [unit](double mmHg) {
+        return QString::number(
+            IbpPressure::fromMmHg(mmHg, unit),
+            'f',
+            IbpPressure::decimals(unit));
+    };
+
+    wave.t_highScale.text = text(highScale);
+
+    wave.t_midScale.text =
+        text((double(highScale) + lowScale) / 2.0);
+
+    wave.t_lowScale.text = text(lowScale);
 }

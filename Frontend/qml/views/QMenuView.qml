@@ -225,7 +225,7 @@ Pane {
         anchors.margins: 0
 
         rows: 100
-        columns: 100
+        columns: 1
 
         columnSpacing: 0
 
@@ -236,7 +236,6 @@ Pane {
         BodyLayout {
 
             Layout.rowSpan: 13
-            Layout.columnSpan: 100
 
             color: GeneralSetting.menu.isMainMenu
                    ? "transparent"
@@ -246,9 +245,12 @@ Pane {
 
             RShape {
 
+                id: titleBox
+
                 visible: !GeneralSetting.menu.isMainMenu
 
-                width: parent.width * 0.15
+                // 15% of the header, wider only when the menu name does not fit
+                width: Math.max(parent.width * 0.15, titleText.implicitWidth + 30)
                 height: parent.height * 0.5
 
                 anchors.left: parent.left
@@ -260,6 +262,8 @@ Pane {
                 color: Colors.theme.foreground
 
                 QText {
+
+                    id: titleText
 
                     color: Colors.theme.primary
 
@@ -279,10 +283,16 @@ Pane {
                 width: containerWidth
                 height: parent.height * 0.8
 
+                // centered (+35) as before; moved right / narrowed only when a long tab list would
+                // run over the menu title or the close button (e.g. Alarm Setup)
+                readonly property real minX: titleBox.x + titleBox.width + 10
+                readonly property real maxRight: closebtn.x - 10
+                readonly property real centeredX: (parent.width - width) / 2 + 35
+
+                x: Math.max(minX, Math.min(centeredX, maxRight - width))
+
                 anchors{
-                    horizontalCenter:parent.horizontalCenter
                     verticalCenter:parent.verticalCenter
-                    horizontalCenterOffset: 35
                 }
                 visible:
                     !GeneralSetting.menu.isMainMenu
@@ -302,7 +312,8 @@ Pane {
                 readonly property int tabSpacing: 5
 
                 readonly property real maxContainerWidth:
-                    parent.width * 0.9 - ((parent.width * 0.9) / tabCount)
+                    Math.min(parent.width * 0.9 - ((parent.width * 0.9) / tabCount),
+                             maxRight - minX)
 
                 readonly property int calculatedTabWidth: {
 
@@ -484,7 +495,6 @@ Pane {
                 ? 74
                 : 68
 
-            Layout.columnSpan: 100
 
             color: "transparent"
 
@@ -554,7 +564,6 @@ Pane {
             enabled: GeneralSetting.menu.isMainMenu
 
             Layout.rowSpan: 5
-            Layout.columnSpan: 100
 
             color: "transparent"
 
@@ -587,7 +596,6 @@ Pane {
         BodyLayout {
 
             Layout.rowSpan: 12
-            Layout.columnSpan: 100
 
             color:
                 Qt.lighter(

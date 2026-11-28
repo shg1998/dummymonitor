@@ -21,9 +21,10 @@ Item {
     property int max: 16
     property int alarmleftMargin: 10
     property int alarmMinPixelSize: root.minimumPixelSize / 5.5
-    property QtObject setting//: BfaSetting
+    property QtObject setting: BfaSetting
     property color color: QConst.BFA_COLOR
     property bool bigMode: false
+    property bool bfiAlarmDataValid: false
 
     QMouseArea {
         // change this with tap handler
@@ -66,14 +67,19 @@ Item {
 
     AlarmRangeText {
         id: bfa_range
+
+        anchors.left: parent.left
+        anchors.leftMargin: 5
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: bigMode ? -50 : 0
-        anchors.leftMargin: 5
-        enabled: false
+
+        enabled: dsAlarm.getBfaEnable(
+                     Enumerations.ALARM_BFA_ITEM_SETTING_BFA)
         visible: enabled
+
         color: root.color
-      //  minValue: dsAlarm.alarmRespSetting.respLow
-      //  maxValue: dsAlarm.alarmRespSetting.respHigh
+        minValue: dsAlarm.alarmBfaSetting.bfaLow
+        maxValue: dsAlarm.alarmBfaSetting.bfaHigh
     }
 
     AlarmText {
@@ -93,8 +99,8 @@ Item {
         spacing: 5
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: bigMode ? -50 : 0
-        anchors.left: parent.left
-        anchors.leftMargin: 100
+        anchors.right: csi.left
+        anchors.rightMargin: 12
         visible: true
 
         Row {
@@ -231,8 +237,35 @@ Item {
        // enabled: root.enabled
         function onBfaResultChanged(value) {
 
+            const invalidValue = QConst.T_BFA_INVALID_VALUE
+
+            root.bfiAlarmDataValid = value.blockStatus === 0
+                                 && value.csi !== invalidValue
+
+            if ((value.blockStatus & 0x10) !== 0) {
+                csi.text = "--"
+                param1.text = "--"  // EMG
+                param2.text = "--"  // BS
+                param3.text = "--"  // SQI
+
+                whiteimp.text = "--"
+                blackimp.text = "--"
+
+                whiteimp.color = root.color
+                blackimp.color = root.color
+
+                root.updateBfaAlarmState()
+
+                return
+            }
 
             function updateImpTextAndColor(impVal, impItem) {
+                if (impVal === invalidValue) {
+                    impItem.text = "--"
+                    impItem.color = root.color
+                    return
+                }
+
                 if (impVal < 1) {
                     impItem.text = "<1 ko";
                     impItem.color = "yellow";
@@ -253,10 +286,70 @@ Item {
 
 
 
-            csi.text = value.csi
-            param1.text = value.emg
-            param2.text = value.bs
-            param3.text = value.sqi
+            csi.text = value.csi === invalidValue ? "--" : value.csi
+            param1.text = value.emg === invalidValue ? "--" : value.emg
+            param2.text = value.bs === invalidValue ? "--" : value.bs
+            param3.text = value.sqi === invalidValue ? "--" : value.sqi
+
+            root.updateBfaAlarmState()
         }
+    }
+
+    Connections {
+        target: dsAlarm
+
+        function onBfaEnableChanged() {
+            root.updateBfaAlarmState()
+        }
+
+        function onActiveAlarmChanged() {
+            root.updateBfaAlarmState()
+        }
+
+        function onTriggered(isReady) {
+            csi.triggered(isReady)
+            bfa_range.triggered(isReady)
+        }
+    }
+
+    Component.onCompleted: updateBfaAlarmState()
+
+    function updateBfaAlarmState() {
+        const alarmOn = dsAlarm.getBfaEnable(
+                    Enumerations.ALARM_BFA_ITEM_SETTING_BFA)
+        bfa_range.enabled = alarmOn
+
+        const allowed = alarmOn && dsBfa.isBfa && root.bfiAlarmDataValid
+
+        const high = allowed
+                  && dsAlarm.alarmEnabled(Enumerations.BFA_PHYS_BFI_HIGH)
+        const low = allowed
+                 && dsAlarm.alarmEnabled(Enumerations.BFA_PHYS_BFI_LOW)
+
+        const highBlink = dsAlarm.alarmBlink(Enumerations.BFA_PHYS_BFI_HIGH)
+        const lowBlink = dsAlarm.alarmBlink(Enumerations.BFA_PHYS_BFI_LOW)
+
+        const highLevel = dsAlarm.alarmLevel(Enumerations.BFA_PHYS_BFI_HIGH)
+        const lowLevel = dsAlarm.alarmLevel(Enumerations.BFA_PHYS_BFI_LOW)
+
+        csi.status = high || low
+        csi.alarmColor = csi.getColor(high ? highLevel : lowLevel)
+        csi.freeze = high ? !highBlink : !lowBlink
+
+        bfa_range.isMaxAlarm = high
+        bfa_range.isMinAlarm = low
+        bfa_range.levelMax = highLevel
+        bfa_range.levelMin = lowLevel
+        bfa_range.isMaxfreez = !highBlink
+        bfa_range.isMinfreez = !lowBlink
+
+        if (!csi.status || csi.freeze)
+            csi.triggered(false)
+
+        if (!high || !highBlink)
+            bfa_range.max.triggered(false)
+
+        if (!low || !lowBlink)
+            bfa_range.min.triggered(false)
     }
 }

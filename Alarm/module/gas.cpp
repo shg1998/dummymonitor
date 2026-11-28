@@ -23,9 +23,10 @@ void Gas::getGasData(RepGasParamResult value)
 
     CS.serviceStatusReg = value.servicestatusregister ();
 
-    // TODO alarmParam_GAS_CO2_NO_SENSOR: needs a separate Flag from the Motherboard. Is initialized by true.
 
-    CS.noSensorFlag = false;
+    CS.noSensorFlag = !value.isConnected();
+    if (value.isConnected())
+        CS.firstTime = false;
 
 
     Gas::techAlarms();
@@ -77,7 +78,7 @@ void Gas::RespFlag(RepRespFlag value)
 void Gas::getResp(RepRespParamResult value)
 {
     CS.RESP_RATE = value.respRate ();
-    qInfo() << "resp rate: " << CS.RESP_RATE ;
+    //    qInfo() << "resp rate: " << CS.RESP_RATE ;
 
     if (value.apnea () == 0)
     {
@@ -163,98 +164,98 @@ void Gas::techAlarms()
     }
     else
     {
-    if (CS.noSensorFlag)
-    {
-        O.alarmMsg = "CO2 NO SENSOR";
-        temporary.alarmParam_GAS_CO2_NO_SENSOR = O;
-    }
-    else
-    {
-        // Zero in progress (serviceStatusReg)
-        if (((CS.serviceStatusReg & ZERO_IN_PROGRESS) != 0) && ((CS.serviceStatusReg & ZERO_CAL_DISABLED) == 0))
+        if (CS.noSensorFlag && !CS.firstTime)
         {
-            O.alarmMsg = "CO2 ZERO IN PROGRESS";
-            temporary.alarmParam_GAS_ZERO_IN_PROGRESS= O;
+            O.alarmMsg = "CO2 NO SENSOR";
+            temporary.alarmParam_GAS_CO2_NO_SENSOR = O;
+        }
+        else
+        {
+            // Zero in progress (serviceStatusReg)
+            if (((CS.serviceStatusReg & ZERO_IN_PROGRESS) != 0) && ((CS.serviceStatusReg & ZERO_CAL_DISABLED) == 0))
+            {
+                O.alarmMsg = "CO2 ZERO IN PROGRESS";
+                temporary.alarmParam_GAS_ZERO_IN_PROGRESS= O;
+            }
+
+            // sensor error register:
+            if ((CS.sensorErrorReg & SOFTWARE_ERROR) == SOFTWARE_ERROR)
+            {
+                O.alarmMsg = "CO2 SYSTEM FAULT #1";
+                temporary.alarmParam_GAS_SYSTEM_FAULT1= O;
+            }
+            else if ((CS.sensorErrorReg & HARDWARE_ERROR) == HARDWARE_ERROR)
+            {
+                O.alarmMsg = "CO2 SYSTEM FAULT #2";
+                temporary.alarmParam_GAS_SYSTEM_FAULT2= O;
+            }
+            else if ((CS.sensorErrorReg & MOTOR_SPEED_OUT) == MOTOR_SPEED_OUT)
+            {
+                O.alarmMsg = "CO2 SYSTEM FAULT #3";
+                temporary.alarmParam_GAS_SYSTEM_FAULT3= O;
+            }
+            else if ((CS.sensorErrorReg & FACTORY_CAL_LOST) == FACTORY_CAL_LOST)
+            {
+                O.alarmMsg = "CO2 SYSTEM FAULT #4";
+                temporary.alarmParam_GAS_SYSTEM_FAULT4= O;
+            }
+
+            // adapter status register
+            else if ((CS.AdapterStatus & NO_ADAPTER) == NO_ADAPTER)
+            {
+                O.alarmMsg = "CO2 NO ADAPTER";
+                temporary.alarmParam_GAS_CO2_NO_ADAPTER= O;
+            }
+            else if ((CS.AdapterStatus & REPLACE_ADAPTER) == REPLACE_ADAPTER)
+            {
+                O.alarmMsg = "CO2 REPLACE ADAPTER";
+                temporary.alarmParam_GAS_CO2_REPLACE_ADAPTER= O;
+            }
+
+            // data valid register
+            else if ((CS.DataValidReg & AMBI_PRESS_INVLD) == AMBI_PRESS_INVLD)
+            {
+                O.alarmMsg = "CO2 INVALID AMBI. PRESS.";
+                temporary.alarmParam_GAS_INVALID_AMBI_PRESS= O;
+            }
+            else if ((CS.DataValidReg & INT_TEMP_INVLD) == INT_TEMP_INVLD)
+            {
+                O.alarmMsg = "CO2 INVALID INT. TEMP.";
+                temporary.alarmParam_GAS_INVALID_INTERNAL_TEMP= O;
+            }
+            else if ((CS.DataValidReg & ZERO_REF_CAL_REQ) == ZERO_REF_CAL_REQ)
+            {
+                O.alarmMsg = "CO2 ZERO REF. CAL. REQUIRED";
+                temporary.alarmParam_GAS_ZERO_REF_CALIB_REQ= O;
+            }
+            if ((CS.DataValidReg & CO2_INVALID) == CO2_INVALID)
+            {
+                O.alarmMsg = "CO2 INVALID";
+                temporary.alarmParam_GAS_CO2_INVALID= O;
+            }
+
+            // sensor mode register/work mode.   using enum from UI
+            if (CS.WorkMode== EnumGAS::Sleep)
+            {
+                O.alarmMsg = "CO2 STANDBY";
+                temporary.alarmParam_GAS_CO2_STANDBY= O;
+            }
         }
 
-        // sensor error register:
-        if ((CS.sensorErrorReg & SOFTWARE_ERROR) == SOFTWARE_ERROR)
-        {
-            O.alarmMsg = "CO2 SYSTEM FAULT #1";
-            temporary.alarmParam_GAS_SYSTEM_FAULT1= O;
-        }
-        else if ((CS.sensorErrorReg & HARDWARE_ERROR) == HARDWARE_ERROR)
-        {
-            O.alarmMsg = "CO2 SYSTEM FAULT #2";
-            temporary.alarmParam_GAS_SYSTEM_FAULT2= O;
-        }
-        else if ((CS.sensorErrorReg & MOTOR_SPEED_OUT) == MOTOR_SPEED_OUT)
-        {
-            O.alarmMsg = "CO2 SYSTEM FAULT #3";
-            temporary.alarmParam_GAS_SYSTEM_FAULT3= O;
-        }
-        else if ((CS.sensorErrorReg & FACTORY_CAL_LOST) == FACTORY_CAL_LOST)
-        {
-            O.alarmMsg = "CO2 SYSTEM FAULT #4";
-            temporary.alarmParam_GAS_SYSTEM_FAULT4= O;
-        }
 
-        // adapter status register
-        else if ((CS.AdapterStatus & NO_ADAPTER) == NO_ADAPTER)
-        {
-            O.alarmMsg = "CO2 NO ADAPTER";
-            temporary.alarmParam_GAS_CO2_NO_ADAPTER= O;
-        }
-        else if ((CS.AdapterStatus & REPLACE_ADAPTER) == REPLACE_ADAPTER)
-        {
-            O.alarmMsg = "CO2 REPLACE ADAPTER";
-            temporary.alarmParam_GAS_CO2_REPLACE_ADAPTER= O;
-        }
-
-        // data valid register
-        else if ((CS.DataValidReg & AMBI_PRESS_INVLD) == AMBI_PRESS_INVLD)
-        {
-            O.alarmMsg = "CO2 INVALID AMBI. PRESS.";
-            temporary.alarmParam_GAS_INVALID_AMBI_PRESS= O;
-        }
-        else if ((CS.DataValidReg & INT_TEMP_INVLD) == INT_TEMP_INVLD)
-        {
-            O.alarmMsg = "CO2 INVALID INT. TEMP.";
-            temporary.alarmParam_GAS_INVALID_INTERNAL_TEMP= O;
-        }
-        else if ((CS.DataValidReg & ZERO_REF_CAL_REQ) == ZERO_REF_CAL_REQ)
-        {
-            O.alarmMsg = "CO2 ZERO REF. CAL. REQUIRED";
-            temporary.alarmParam_GAS_ZERO_REF_CALIB_REQ= O;
-        }
-        if ((CS.DataValidReg & CO2_INVALID) == CO2_INVALID)
-        {
-            O.alarmMsg = "CO2 INVALID";
-            temporary.alarmParam_GAS_CO2_INVALID= O;
-        }
-
-        // sensor mode register/work mode.   using enum from UI
-        if (CS.WorkMode== EnumGAS::Sleep)
-        {
-            O.alarmMsg = "CO2 STANDBY";
-            temporary.alarmParam_GAS_CO2_STANDBY= O;
-        }
-    }
-
-
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_NO_SENSOR,           temporary.alarmParam_GAS_CO2_NO_SENSOR);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT1,           temporary.alarmParam_GAS_SYSTEM_FAULT1);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT2,           temporary.alarmParam_GAS_SYSTEM_FAULT2);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT3,           temporary.alarmParam_GAS_SYSTEM_FAULT3);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT4,           temporary.alarmParam_GAS_SYSTEM_FAULT4);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_INVALID,             temporary.alarmParam_GAS_CO2_INVALID);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_REPLACE_ADAPTER,         temporary.alarmParam_GAS_CO2_REPLACE_ADAPTER);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_INVALID_AMBI_PRESSURE,   temporary.alarmParam_GAS_INVALID_AMBI_PRESS);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_INVALID_INTERNAL_TEMP,   temporary.alarmParam_GAS_INVALID_INTERNAL_TEMP);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_ZERO_REF_CALIB_REQ,      temporary.alarmParam_GAS_ZERO_REF_CALIB_REQ);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_NO_ADAPTER,          temporary.alarmParam_GAS_CO2_NO_ADAPTER);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_STANDBY,             temporary.alarmParam_GAS_CO2_STANDBY);
-    Q_EMIT sendGasAlarmBoard (GAS_TECH_ZERO_IN_PROGRESS,        temporary.alarmParam_GAS_ZERO_IN_PROGRESS);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_NO_SENSOR,           temporary.alarmParam_GAS_CO2_NO_SENSOR);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT1,           temporary.alarmParam_GAS_SYSTEM_FAULT1);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT2,           temporary.alarmParam_GAS_SYSTEM_FAULT2);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT3,           temporary.alarmParam_GAS_SYSTEM_FAULT3);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_SYSTEM_FAULT4,           temporary.alarmParam_GAS_SYSTEM_FAULT4);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_INVALID,             temporary.alarmParam_GAS_CO2_INVALID);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_REPLACE_ADAPTER,         temporary.alarmParam_GAS_CO2_REPLACE_ADAPTER);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_INVALID_AMBI_PRESSURE,   temporary.alarmParam_GAS_INVALID_AMBI_PRESS);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_INVALID_INTERNAL_TEMP,   temporary.alarmParam_GAS_INVALID_INTERNAL_TEMP);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_ZERO_REF_CALIB_REQ,      temporary.alarmParam_GAS_ZERO_REF_CALIB_REQ);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_NO_ADAPTER,          temporary.alarmParam_GAS_CO2_NO_ADAPTER);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_CO2_STANDBY,             temporary.alarmParam_GAS_CO2_STANDBY);
+        Q_EMIT sendGasAlarmBoard (GAS_TECH_ZERO_IN_PROGRESS,        temporary.alarmParam_GAS_ZERO_IN_PROGRESS);
     }
 }
 
@@ -307,7 +308,7 @@ void Gas::physAlarms()
     // gas
     else
     {
-        if (CS.WorkMode == EnumGAS::Measurement)
+        if (CS.WorkMode == EnumGAS::Measurement && !CS.noSensorFlag)
         {
             if (CS.gasApnea && ApneaGasAlarmActivated)
             {

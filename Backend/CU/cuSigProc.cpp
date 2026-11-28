@@ -24,6 +24,9 @@ void Cu::getSigProcEcgData(RepEcgResult value)
 
 void Cu::getSigProcEcgParamData(RepEcgParamResult value)
 {
+    if (value.beatSet())
+            publishHeartBeat(value.timestamp(), EnumECG::ECG_SOURCE_ECG);
+
     srcIpcUi.setEcgParamResult(value);
     srcIpcAlarm.setEcgParamResult(value);
     srcIpcNetwork.setEcgParamResult(value);
@@ -76,6 +79,7 @@ void Cu::getSigProcCOData(RepCo value)
 void Cu::getSigProcIBP1SignalData(RepIbpSignalResult value)
 {
     srcIpcUiS.setIbp1Result(value);
+    srcIpcNetwork.setIbp1Signal(value);
     srcIpcRecorder.setIbp1Result(value);
     srcIpcDB.setIbp1Result(value);
 }
@@ -83,6 +87,7 @@ void Cu::getSigProcIBP1SignalData(RepIbpSignalResult value)
 void Cu::getSigProcIBP2SignalData(RepIbpSignalResult value)
 {
     srcIpcUiS.setIbp2Result(value);
+    srcIpcNetwork.setIbp2Signal(value);
     srcIpcRecorder.setIbp2Result(value);
 }
 
@@ -98,36 +103,55 @@ void Cu::getSigProcIBP4SignalData(RepIbpSignalResult value)
 
 void Cu::getSigProcIBP1ParamData(RepIbpParamResult value)
 {
+    if (value.beatSet())
+            publishHeartBeat(value.timestamp(), EnumECG::ECG_SOURCE_IBP1);
+
     srcIpcUi.setIbp1Result(value);
+    srcIpcNetwork.setIbp1Result(value);   // Central (SMN)
     srcIpcAlarm.setIbp1Result(value);
     srcIpcRecorder.setIbp2ParamResult(value);
     srcIpcUiS.setIbp1ParamResult (value);
+    srcIpcPrph.setIbp1ParamResult(value);
 }
 
 void Cu::getSigProcIBP2ParamData(RepIbpParamResult value)
 {
+    if (value.beatSet())
+           publishHeartBeat(value.timestamp(), EnumECG::ECG_SOURCE_IBP2);
+
     srcIpcUi.setIbp2Result(value);
+    srcIpcNetwork.setIbp2Result(value);   // Central (SMN)
     srcIpcAlarm.setIbp2Result(value);
     srcIpcRecorder.setIbp2ParamResult(value);
     srcIpcUiS.setIbp2ParamResult (value);
+    srcIpcPrph.setIbp2ParamResult(value);
 
 }
 
 void Cu::getSigProcIBP3ParamData(RepIbpParamResult value)
 {
+    if (value.beatSet())
+            publishHeartBeat(value.timestamp(), EnumECG::ECG_SOURCE_IBP3);
+
     srcIpcUi.setIbp3Result(value);
+    srcIpcNetwork.setIbp3Result(value);   // Central (SMN)
     srcIpcAlarm.setIbp3Result(value);
 }
 
 void Cu::getSigProcIBP4ParamData(RepIbpParamResult value)
 {
+    if (value.beatSet())
+           publishHeartBeat(value.timestamp(), EnumECG::ECG_SOURCE_IBP4);
+
     srcIpcUi.setIbp4Result(value);
+    srcIpcNetwork.setIbp4Result(value);   // Central (SMN)
     srcIpcAlarm.setIbp3Result(value);
 }
 
 void Cu::getSigProcGasData(RepGasResult value)
 {
     srcIpcUiS.setGasData (value);
+    srcIpcNetwork.setGasResult (value);
     srcIpcDB.setGasResult(value);
     srcIpcRecorder.setGasData (value);
 }
@@ -135,6 +159,7 @@ void Cu::getSigProcGasData(RepGasResult value)
 void Cu::getSigProcGasParamData(RepGasParamResult value)
 {
     srcIpcUi.setGasParamData (value);
+    srcIpcNetwork.setGasParamResult (value);
     srcIpcDB.setGasParamResult(value);
     srcIpcRecorder.setGasParamData (value);
     srcIpcUiS.setGasParamData (value);

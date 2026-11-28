@@ -25,6 +25,7 @@ typedef long int			Lint;
 #define MS10				((Int) (10/ MS_PER_SAMPLE + 0.5))
 #define MS25				((Int) (25/MS_PER_SAMPLE + 0.5))
 //#define MS30				((Int) (30/MS_PER_SAMPLE + 0.5))
+#define MS40				((Int) (40/MS_PER_SAMPLE + 0.5))
 #define MS80				((Int) (80/MS_PER_SAMPLE + 0.5))
 #define MS95				((Int) (95/MS_PER_SAMPLE + 0.5))
 //#define MS100				((Int) (100/MS_PER_SAMPLE + 0.5))
@@ -40,14 +41,47 @@ typedef long int			Lint;
 #define MS250				((Int) (250/MS_PER_SAMPLE + 0.5))
 #define MS300				((Int) (300/MS_PER_SAMPLE + 0.5))
 #define MS360				((Int) (360/MS_PER_SAMPLE + 0.5))
+#define MS400				((Int) (400/MS_PER_SAMPLE + 0.5))
 //#define MS450				((Int) (450/MS_PER_SAMPLE + 0.5))
 #define MS1000				SAMPLE_RATE
 #define MS1500				((Int) (1500/MS_PER_SAMPLE))
 
 
+#define BEAT_SAMPLE_RATE	100
+#define BEAT_MS_PER_SAMPLE	( (Double) 1000/ (Double) BEAT_SAMPLE_RATE)
+
+#define BEAT_MS10		((Int) (10/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS20		((Int) (20/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS40		((Int) (40/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS50		((Int) (50/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS60		((Int) (60/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS70		((Int) (70/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS80		((Int) (80/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS90		((Int) (90/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS100	((Int) (100/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS110	((Int) (110/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS130	((Int) (130/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS140	((Int) (140/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS150	((Int) (150/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS250	((Int) (250/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS280	((Int) (280/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS300	((Int) (300/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS350	((Int) (350/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS400	((Int) (400/BEAT_MS_PER_SAMPLE + 0.5))
+#define BEAT_MS1000	BEAT_SAMPLE_RATE
+
+
+#define ISO_LENGTH1 BEAT_MS50
+#define ISO_LENGTH2	BEAT_MS80
+#define ISO_LIMIT	20
+#define INF_CHK_N	BEAT_MS40
+
+
 #define HR_INVALID			(-1)
 #define RR_INVALID			(-1)
 #define ARR_INVALID			(-1)
+#define NOISE_INVALID		(-1)
+#define ST_INVALID          9999
 
 
 #define NORMAL				1	/* normal beat */
@@ -55,9 +89,12 @@ typedef long int			Lint;
 #define	UNKNOWN				13	/* unclassifiable beat */
 
 
-#define ST_INVALID              9999
 #define BEAT_TEMPLATE_LENGTH    (Int)(0.8f * SAMPLE_RATE)
 
+#define ST_ALG_NUM          12
+#define NOISE_ALG_NUM       1       // chanage 1 to 4 for multiple-lead analysis
+
+#define MAX_INT             32767
 
 enum ECG_ARRHYTHMIA
 {
@@ -103,6 +140,15 @@ enum ECG_ARR_PER_MIN_VALUE
     ECG_ARR_PER_MIN_VALUE_PNC,
     ECG_ARR_PER_MIN_VALUE_PNP,
     ECG_ARR_PER_MIN_VALUE_SIZE
+};
+
+enum ECG_ST_OFFSET
+{
+    ECG_ST_OFFSET_40=0,
+    ECG_ST_OFFSET_60,
+    ECG_ST_OFFSET_80,
+    ECG_ST_OFFSET_60_80,
+    ECG_ST_OFFSET_SIZE
 };
 
 #endif

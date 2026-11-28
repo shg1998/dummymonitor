@@ -70,6 +70,8 @@ void Cu::getUIIBP4Setting(RepIbpSetting value)
 
 void Cu::getUIECGSetting(RepEcgSetting value)
 {
+    srcIpcPrph.setEcgSetting(value);
+
     srcIpcAnalogBoard.setEcgSetting(value);
     srcIpcSigProc.setEcgSetting(value);
     srcIpcAlarm.setEcgSetting(value);
@@ -110,6 +112,7 @@ void Cu::getUIGASSetting(RepGasSetting value)
     srcIpcAnalogBoard.setGasSetting (value);
     srcIpcSigProc.setGasSetting (value);
     srcIpcAlarm.setGasSetting (value);
+    srcIpcNetwork.setGasSetting (value);
     srcIpcUiS.setGasSetting (value);
 }
 
@@ -121,27 +124,32 @@ void Cu::getUIBFASetting(RepBfaSetting value)
 void Cu::getUIAlarmEcgSetting(RepAlarmEcgSetting value)
 {
     srcIpcAlarm.setAlarmEcgSetting(value);
+    srcIpcNetwork.setAlarmEcgSetting(value);
     srcIpcSigProc.setAlarmEcgSetting(value);
 }
 
 void Cu::getUIAlarmNibpSetting(RepAlarmNibpSetting value)
 {
     srcIpcAlarm.setAlarmNibpSetting (value);
+    srcIpcNetwork.setAlarmNibpSetting (value);
 }
 
 void Cu::getUIAlarmSpo2Setting(RepAlarmSpo2Setting value)
 {
     srcIpcAlarm.setAlarmSpo2Setting (value);
+    srcIpcNetwork.setAlarmSpo2Setting (value);
 }
 
 void Cu::getUIAlarmIBP1Setting(RepAlarmIbpSetting value)
 {
     srcIpcAlarm.setAlarmIBP1Setting(value);
+    srcIpcNetwork.setAlarmIbp1Setting(value);
 
 }
 void Cu::getUIAlarmIBP2Setting(RepAlarmIbpSetting value)
 {
     srcIpcAlarm.setAlarmIBP2Setting(value);
+    srcIpcNetwork.setAlarmIbp2Setting(value);
 
 }
 void Cu::getUIAlarmIBP3Setting(RepAlarmIbpSetting value)
@@ -157,17 +165,20 @@ void Cu::getUIAlarmIBP4Setting(RepAlarmIbpSetting value)
 void Cu::getUIAlarmTempSetting(RepAlarmTempSetting value)
 {
     srcIpcAlarm.setAlarmTempSetting (value);
+    srcIpcNetwork.setAlarmTempSetting (value);
 
 }
 
 void Cu::getUIAlarmRespSetting(RepAlarmRespSetting value)
 {
     srcIpcAlarm.setAlarmRespSetting (value);
+    srcIpcNetwork.setAlarmRespSetting (value);
 }
 
 void Cu::getUIAlarmGasSetting(RepAlarmGasSetting value)
 {
     srcIpcAlarm.setAlarmGasSetting (value);
+    srcIpcNetwork.setAlarmGasSetting (value);
 }
 
 void Cu::getUIAlarmBfaSetting(RepAlarmBfaSetting value)
@@ -197,6 +208,11 @@ void Cu::getUILayout(RepLayout value)
 void Cu::getUIVolume(RepVolume value)
 {
     srcIpcPrph.setVolume (value);
+}
+
+void Cu::getUIBrightness(RepBrightness value)
+{
+    srcIpcPrph.setBrightness (value);
 }
 
 void Cu::getUIFirewall(RepFirewallSetting value)

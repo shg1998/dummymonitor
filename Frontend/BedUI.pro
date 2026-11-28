@@ -3,10 +3,15 @@ QT += quick quickcontrols2 qml gui svg core  remoteobjects virtualkeyboard concu
 QTPLUGIN += qsvg
 CONFIG += c++17
 
-#release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
+# Pre-compile all QML/JS files of the qrc files at build time (qmlcachegen).
+# Without it the ~2 MB of QML is parsed and compiled again on every start, qrc files are never disk cached.
+# If the build fails inside qmlcachegen, comment this line out to get the old behaviour back.
+CONFIG += qtquickcompiler
+
+release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -71,6 +76,8 @@ QML_DESIGNER_IMPORT_PATH =
 
 TARGET = BedUI
 DEFINES += APP_NAME=\\\"$$TARGET\\\"
+# TEMPORARY, startup diagnostics (startupprofile.h): records big allocations with their call stacks while BEDUI_SAMPLE runs
+DEFINES += BEDUI_ALLOC_TRACE
 
 HEADERS += \
     backend/RemoteConnection/RemoteClient/InSecure/ipctcpsocket.h \
@@ -92,6 +99,9 @@ HEADERS += \
     backend/models/DatasSource/dspatient.h \
     backend/models/DatasSource/dsrecorder.h \
     backend/models/GlobalKeyFilter.h \
+    backend/models/startupprofile.h \
+    backend/models/startuptiming.h \
+    backend/models/startuptiming.h \
     backend/models/components/stalarmrange \
     backend/models/elapsedtimer.h \
     backend/models/mytranslator.h \

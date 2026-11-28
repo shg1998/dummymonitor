@@ -17,7 +17,16 @@ Rectangle {
     property int level: -1
     property bool loop: false
     property int ack: 0 //ACKNOWLEDGED_NONE
-    property string text: ""
+    property var alarmData: []
+
+    property string text: alarmData.length > 0
+        ? format(alarmData[Enumerations.ALARM_PARAM_SITUATION],
+                 alarmData[Enumerations.ALARM_PARAM_LIM_HIGH],
+                 alarmData[Enumerations.ALARM_PARAM_LIM_LOW],
+                 alarmData[Enumerations.ALARM_PARAM_TEXT],
+                 alarmData[Enumerations.ALARM_PARAM_CONDITION_INDEX])
+        : ""
+
     onLevelChanged: {
         color = getColor(root.level)
         textID.color = textColorCallback(root.level)
@@ -43,18 +52,55 @@ Rectangle {
             return "transparent"
         }
     }
-    function format(SITUATION, MAX_VALUE, MIN_VALUE, TEXT) {
-        if (SITUATION === -1) {
-            return TEXT
-        } else {
-            let text = "%1 %2 %3"
-            switch (SITUATION) {
-            case Enumerations.ALARM_SITUATION_HIGH:
-                return text.arg(TEXT).arg(">").arg(MAX_VALUE)
-            case Enumerations.ALARM_SITUATION_LOW:
-                return text.arg(TEXT).arg("<").arg(MIN_VALUE)
-            }
+    function pressureUnitForAlarm(condition) {
+        switch (condition) {
+        case Enumerations.IBP1_PHYS_SYS_HIGH:
+        case Enumerations.IBP1_PHYS_SYS_LOW:
+        case Enumerations.IBP1_PHYS_DIA_HIGH:
+        case Enumerations.IBP1_PHYS_DIA_LOW:
+        case Enumerations.IBP1_PHYS_MEAN_HIGH:
+        case Enumerations.IBP1_PHYS_MEAN_LOW:
+            return dsIbp.ibp1Setting.unit
+
+        case Enumerations.IBP2_PHYS_SYS_HIGH:
+        case Enumerations.IBP2_PHYS_SYS_LOW:
+        case Enumerations.IBP2_PHYS_DIA_HIGH:
+        case Enumerations.IBP2_PHYS_DIA_LOW:
+        case Enumerations.IBP2_PHYS_MEAN_HIGH:
+        case Enumerations.IBP2_PHYS_MEAN_LOW:
+            return dsIbp.ibp2Setting.unit
+
+        default:
+            return -1
         }
+    }
+
+    function format(SITUATION, MAX_VALUE, MIN_VALUE, TEXT, CONDITION) {
+        var limit
+        var sign
+
+        switch (SITUATION) {
+        case Enumerations.ALARM_SITUATION_HIGH:
+            limit = MAX_VALUE
+            sign = ">"
+            break
+
+        case Enumerations.ALARM_SITUATION_LOW:
+            limit = MIN_VALUE
+            sign = "<"
+            break
+
+        default:
+            return TEXT
+        }
+
+        var unit = pressureUnitForAlarm(CONDITION)
+
+        if (unit < 0)
+            return "%1 %2 %3".arg(TEXT).arg(sign).arg(limit)
+
+        return "%1 %2 %3".arg(TEXT).arg(sign)
+                .arg(QConverter.ibpPressureText(Number(limit), unit))
     }
 
     Image {

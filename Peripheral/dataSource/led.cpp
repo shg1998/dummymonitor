@@ -24,16 +24,16 @@ LED::LED(QObject *parent)
         }
     );
 
-    connect(
-        &gpioHardware,
-        &GpioHardware::healthChanged,
-        this,
-        [](GpioHardware::Health health)
-        {
-            qInfo() << "LED GPIO health changed:"
-                    << static_cast<int>(health);
-        }
-    );
+//    connect(
+//        &gpioHardware,
+//        &GpioHardware::healthChanged,
+//        this,
+//        [](GpioHardware::Health health)
+//        {
+//            qInfo() << "LED GPIO health changed:"
+//                    << static_cast<int>(health);
+//        }
+//    );
 
     connect(
         &gpioHardware,
@@ -41,7 +41,7 @@ LED::LED(QObject *parent)
         this,
         [this](bool ready)
         {
-            qInfo() << "LED GPIO ready changed:" << ready;
+//            qInfo() << "LED GPIO ready changed:" << ready;
 
             if (!ready)
             {
@@ -176,7 +176,7 @@ void LED::runSelfTest()
                             );
                         }
 
-                        qInfo() << "LED self-test completed";
+//                        qInfo() << "LED self-test completed";
                     });
                 });
             });

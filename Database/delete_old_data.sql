@@ -53,6 +53,33 @@ BEGIN
       WHERE grouped.rn > 100
   ) AS old_count ON tes2.id = old_count.id;
 
+  -- raw ECG of ECG alarms (Maintenance > Export): same time window as the other tables ...
+  DELETE ar
+  FROM alarmrawecg ar
+  JOIN (
+    SELECT id
+    FROM alarmrawecg
+    JOIN (
+      SELECT pId, DATE_SUB(MAX(`timestamp`), INTERVAL @cutoff_minutes MINUTE) AS cutoff
+      FROM alarmrawecg
+      GROUP BY pId
+    ) t4 ON alarmrawecg.pId = t4.pId
+    WHERE alarmrawecg.timestamp < t4.cutoff
+    LIMIT batch_size
+  ) AS old_raw_time ON ar.id = old_raw_time.id;
+
+  -- ... plus a cap on the number of rows per patient (each row is ~130 s of raw ECG, up to a few hundred KB)
+  DELETE ar2
+  FROM alarmrawecg ar2
+  JOIN (
+      SELECT id FROM (
+          SELECT id,
+                 ROW_NUMBER() OVER (PARTITION BY pId ORDER BY `timestamp` DESC, id DESC) AS rn
+          FROM alarmrawecg
+      ) grouped_raw
+      WHERE grouped_raw.rn > 200
+  ) AS old_raw_count ON ar2.id = old_raw_count.id;
+
 DELETE d
 FROM disclosure d
 JOIN (
@@ -85,6 +112,11 @@ LIMIT batch_patient;
 
   -- trendeventsignal
   DELETE FROM trendeventsignal
+  WHERE pId IN (SELECT id FROM tmp_deleted_patients)
+  LIMIT batch_size;
+
+  -- alarmrawecg
+  DELETE FROM alarmrawecg
   WHERE pId IN (SELECT id FROM tmp_deleted_patients)
   LIMIT batch_size;
 

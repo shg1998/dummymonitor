@@ -33,6 +33,11 @@ public:
     QSqlDatabase getWriteConnection();
     QSqlDatabase getReadConnection();
 
+    // A private read-only connection for a long job running in its own thread (e.g. the USB export).
+    // It is NOT part of the pool (so it can never evict the connections used by the other readers).
+    // The caller must close it and call QSqlDatabase::removeDatabase(name) when finished.
+    QSqlDatabase createDedicatedReadConnection(const QString& name) { return createConnection(name, true); }
+
     // مدیریت prepared statements
     QString getPreparedStatement(const QString& key);
     void setPreparedStatement(const QString& key, const QString& sql);

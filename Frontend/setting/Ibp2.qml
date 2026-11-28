@@ -13,10 +13,12 @@ import "qrc:/qml/extra"
 import "qrc:/qml/models"
 import "qrc:/qml/style"
 import "qrc:/src/js/utilitis.js" as JSUtils
+import "qrc:/qml/style/template" as IbpStyle
 
 import "qrc:/setting/ibp/ibp2"
 
 QtObject {
+    id: root
     objectName: "Ibp2Setting"
     property string name: qsTr("IBP2 Setup")+ mytrans.emptyString
     property string icon: "ibp1-config"
@@ -31,6 +33,67 @@ QtObject {
                                            dsIbp.ibp2Setting.label,
                                            dsPatient.patientSetting.category)
     property bool _asynchronous:false
+    property bool scaleDataReady: false
+    property bool scaleCommandReady: false
+    property bool scaleRequestPending: false
+
+    property Timer scaleRequestTimeout: Timer {
+        interval: 3000
+        onTriggered: root.cancelScaleRequest()
+    }
+
+    property Timer autoScaleTimer: Timer {
+        interval: 5000
+        repeat: true
+        triggeredOnStart: true
+
+        running: dsIbp.ibp2Setting.alwaysAutoScale
+                 && dsIbp.ibp2Setting.isModuleActive
+                 && root.scaleDataReady
+                 && !dsDevice.deviceSetting.demo
+                 && !dsDevice.deviceSetting.standby
+                 && dsPatient.patientSetting.id > 0
+
+        onTriggered: root.requestScale(true)
+
+        onRunningChanged: {
+            if(!running)
+                root.cancelScaleRequest()
+        }
+    }
+
+    function requestScale(automatic) {
+        if(automatic !== Boolean(dsIbp.ibp2Setting.alwaysAutoScale)
+                || scaleRequestPending
+                || !scaleCommandReady
+                || dsDevice.deviceSetting.demo
+                || dsIbp.ibp2Setting.zero
+                || dsIbp.ibp2Setting.calib)
+            return false
+
+        scaleRequestPending = true
+
+        dsIbp.ibp2Setting.adjustScale = true
+        dsIbp.emit_ibp2Setting()
+
+        scaleRequestTimeout.restart()
+        return true
+    }
+
+    function cancelScaleRequest() {
+        const hadRequest =
+                scaleRequestPending || dsIbp.ibp2Setting.adjustScale
+
+        scaleRequestPending = false
+        scaleRequestTimeout.stop()
+
+        dsIbp.ibp2Setting.adjustScale = false
+        adjust_scale_btn.checked = false
+
+        if(hadRequest)
+            dsIbp.emit_ibp2Setting()
+    }
+
     //item
     property var initialize
     property var alarmibp2
@@ -82,7 +145,7 @@ QtObject {
         dsAlarm.emit_alarmIbp2Setting()
 
 
-        Qt.callLater(_setupIBP2.unitChangeCallback)
+        Qt.callLater(_setupIBP2.initializeScale)
 
 
     }
@@ -101,7 +164,7 @@ QtObject {
         onCheckStateChanged: {
             if (!checkState) {
                 if (!dsDevice.deviceSetting.demo) {
-                    adjust_scale_btn.enabled = true
+                    adjust_scale_btn.scaleActionAllowed = true
                     zero_btn.enabled = true
                 }
             }
@@ -110,7 +173,7 @@ QtObject {
             dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
             switch (checkedButton) {
                 case zero_btn:
-                adjust_scale_btn.enabled = false
+                adjust_scale_btn.scaleActionAllowed = false
                 break
                 case adjust_scale_btn:
                 zero_btn.enabled = false
@@ -124,21 +187,12 @@ QtObject {
 
     buttons: VisualItemModel {
 
-        Item {
-            //            Timer {
-            //                id: toggleTimer
-            //                interval: 5000
-            //                repeat: true
-            //                running: !adjust_scale_btn.visible
-            //                onTriggered: {
-            //                    adjust_scale_btn.checked = !adjust_scale_btn.checked
-            //                }
-            //            }
-        }
+
 
         QWaitButton {
             id: adjust_scale_btn
-            visible: !dsIbp.ibp2Setting.alwaysAutoScale
+            property bool scaleActionAllowed: true
+            enabled: scaleActionAllowed && !dsIbp.ibp2Setting.alwaysAutoScale
             width: BaseSize.menu.footer.buttonWidth
             height: BaseSize.menu.footer.buttonHeight
             font.pixelSize: 20
@@ -147,10 +201,12 @@ QtObject {
             ButtonGroup.group: actionBtnsID
             opacity: enabled ? 1 : 0.5
             onCheckedChanged: {
-                // dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
-                dsIbp.ibp2Setting.adjustScale = checked
-                dsIbp.emit_ibp2Setting()
-                Signals.clearChart()
+                if(checked) {
+                    if(!root.requestScale(false))
+                        checked = false
+                } else if(root.scaleRequestPending) {
+                    root.cancelScaleRequest()
+                }
             }
 
             ToolTip {
@@ -173,21 +229,35 @@ QtObject {
             font.pixelSize: 20
             anchors.verticalCenter: parent == null ? undefined : parent.verticalCenter
             defaultText: "Zero"
+            delayText: qsTr("Zeroing") + mytrans.emptyString
             ButtonGroup.group: actionBtnsID
             opacity: enabled ? 1 : 0.5
             onCheckedChanged: {
+                if (checked) {
+                    zero_tip.close()
+                    zero_tip.text = ""
+                    root.cancelScaleRequest()
+                }
+
                 dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
                 dsIbp.ibp2Setting.zero = checked
                 dsIbp.emit_ibp2Setting()
             }
 
-            ToolTip {
+            IbpStyle.ToolTip {
                 id: zero_tip
+
                 text: ""
-                onTextChanged: text !== "" ? visible = true : visible = false
                 visible: false
-                timeout: 3000
-                font.pixelSize: 15
+                onTextChanged: visible = text !== ""
+
+                delay: 0
+                timeout: 6000
+
+                font.pixelSize: 26
+                font.bold: true
+                padding: 18
+
                 textColor: Colors.dark
                 color: Colors.theme.secondary
             }
@@ -284,6 +354,7 @@ QtObject {
     setupibp2: ObjectModel {
         Setupibp2 {
             id: _setupIBP2
+            onCancelAdjustScale: root.cancelScaleRequest()
         }
 
     }
@@ -316,16 +387,28 @@ QtObject {
         switch (dsDevice.deviceSetting.demo) {
         case true:
             zero_btn.enabled = false
-            adjust_scale_btn.enabled = false
+            adjust_scale_btn.scaleActionAllowed = false
             break
         case false:
             zero_btn.enabled = true
-            adjust_scale_btn.enabled = true
+            adjust_scale_btn.scaleActionAllowed = true
             break
         }
     }
 
     function ibpDataCallback(ibp2Result) {
+        scaleCommandReady =
+                ibp2Result.msgAdjustScale === Enumerations.IBP_ADJUST_SCALE_INIT
+
+        scaleDataReady =
+                ibp2Result.msgFlag !== Enumerations.IBP_FLAG_NO_SENSOR
+                && ibp2Result.msgFlag !== Enumerations.IBP_FLAG_SEARCH
+                && ibp2Result.mean !== 9999
+                && ibp2Result.mean !== 9998
+
+        if(ibp2Result.msgFlag === Enumerations.IBP_FLAG_NO_SENSOR)
+            cancelScaleRequest()
+
         switch (ibp2Result.msgZero) {
         case Enumerations.IBP_ZERO_INIT:
             break
@@ -360,12 +443,12 @@ QtObject {
         case Enumerations.IBP_FLAG_SEARCH:
             if (!dsDevice.deviceSetting.demo) {
                 zero_btn.enabled = true
-                adjust_scale_btn.enabled = true
+                adjust_scale_btn.scaleActionAllowed = true
             }
             break
         case Enumerations.IBP_FLAG_NO_SENSOR:
             zero_btn.enabled = false
-            adjust_scale_btn.enabled = false
+            adjust_scale_btn.scaleActionAllowed = false
             break
         }
 
@@ -376,11 +459,18 @@ QtObject {
             adjust_scale_tip.text = ""
             break
         case Enumerations.IBP_ADJUST_SCALE_OK:
-            if (adjust_scale_btn.checked) {
-                adjust_scale_tip.text = ""
+            if(scaleRequestPending) {
+                scaleRequestPending = false
+                scaleRequestTimeout.stop()
+
+                dsIbp.ibp2Setting.adjustScale = false
                 adjust_scale_btn.checked = false
                 adjust_scale_tip.text = ""
-                _setupIBP2.adjustScaleCallback(ibp2Result)
+
+                if(ibp2Result.adjustHighScale > ibp2Result.adjustLowScale)
+                    _setupIBP2.adjustScaleCallback(ibp2Result)
+                else
+                    dsIbp.emit_ibp2Setting()
             }
             break
         }

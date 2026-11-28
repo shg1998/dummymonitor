@@ -41,6 +41,7 @@ void AlarmsMgmt::startThread()
     connect(this, &AlarmsMgmt::setAlarmSettingData, m_worker, &WAlarmsMgmt::getAlarmSettingData);
     connect(this, &AlarmsMgmt::sendOutput2Worker,  m_worker, &WAlarmsMgmt::getalarmsBoard);
     connect(this, &AlarmsMgmt::setDischargeStatus,  m_worker, &WAlarmsMgmt::handleDischarge);
+    connect(this, &AlarmsMgmt::setStandbyStatus,    m_worker, &WAlarmsMgmt::handleStandby);
 
     connect(m_worker, &WAlarmsMgmt::sendOutAlarmData,  this, &AlarmsMgmt::sendOutAlarm);
     connect(m_worker, &WAlarmsMgmt::setAlarmSignals, this, &AlarmsMgmt::getAlarmSignals);
@@ -72,4 +73,9 @@ void AlarmsMgmt::getAlarmSignals(RepNotifier value)
 void AlarmsMgmt::getDischargeStatus(bool value)
 {
     Q_EMIT setDischargeStatus (value);
+}
+
+void AlarmsMgmt::getStandbyStatus(bool value)
+{
+    Q_EMIT setStandbyStatus (value);
 }

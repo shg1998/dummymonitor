@@ -181,6 +181,11 @@ void Recorder::scheduleNextPeriodic()
 
 void Recorder::onPeriodicTimeout()
 {
+    if (_standby) {
+        scheduleNextPeriodic();     // skip this period
+        return;
+    }
+
     if (_isRecording) {
         stopRecorder(false);
     }
@@ -439,7 +444,13 @@ Recorder::~Recorder()
 // ══════════════════════════════════════════════════════════
 void Recorder::getDeviceSetting(RepDeviceSetting value)
 {
-    Q_UNUSED(value)
+    if (_standby == value.standby())
+        return;
+    _standby = value.standby();
+
+    // standby: stop current recording (UI is informed), periodic recordings are skipped until resume
+    if (_standby && _isRecording)
+        stopRecorder(true);
 }
 
 void Recorder::getPatientSetting(RepPatientSetting value)
@@ -488,7 +499,7 @@ void Recorder::getRecorderSetting(RepRecorderSetting value)
         _header.rec_type = "Periodic Record(" + recPeriodicIntervalToString(value.periodicInterval ()) + ")";
     }
 
-    if (value.start())
+    if (value.start() && !_standby)
         startRecordingWithSettings(value);
     else
         stopRecorder(true);

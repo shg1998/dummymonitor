@@ -82,7 +82,7 @@ ListModel {
         icon: "time"
     }
     ListElement {
-        name: qsTr("record")
+        name: qsTr("Record Setup")   // "Record" is quick Record / Record Stop (23)
         index: 16
         icon: "record"
     }
@@ -97,52 +97,50 @@ ListModel {
         icon: "resp-config"
     }
     ListElement {
-        name: qsTr("Colors")
+        name: qsTr("About")         // MenuButtons[19] = AboutSetting
         index: 19
-        icon: "color"
+        icon: "info"
     }
     ListElement {
-        name: qsTr("device setting")
+        name: qsTr("Timepiece")     // MenuButtons[20] = TimepieceSetting
         index: 20
+        icon: "time"
+    }
+    ListElement {
+        name: qsTr("Volume")
+        index: 21
+        icon: "volume"
+    }
+    ListElement {
+        name: qsTr("Alarm Setup")
+        index: 22
+        icon: "alarm-limit"
+    }
+    // Action quick keys: index must be same as MenuButtons order (23 ~ 27)
+    ListElement {
+        name: qsTr("Record")
+        index: 23
+        icon: "record-start"
+    }
+    ListElement {
+        name: qsTr("Discharge")
+        index: 24
+        icon: "discharge- patient"
+    }
+    ListElement {
+        name: qsTr("ECG Lead")
+        index: 25
         icon: "ekg-monitor"
     }
     ListElement {
-        name: qsTr("Calculations")
-        index: 21
-        icon: "calculator"
-    }
-    ListElement {
-        name: qsTr("print")
-        index: 22
-        icon: "print"
-    }
-
-    ListElement {
-        name: qsTr("Manual Event")
-        index: 23
-        icon: "manual-event"
-    }
-    ListElement {
-        name: qsTr("Remote View")
-        index: 24
-        icon: "mirror"
-    }
-
-    ListElement {
-        name: qsTr("drugs")
-        index: 25
-        icon: "drugs"
-    }
-
-    ListElement {
-        name: qsTr("ECG 24h")
+        name: qsTr("ECG Gain")
         index: 26
-        icon: "ecg-24"
+        icon: "ecg-lead"
     }
     ListElement {
-        name: qsTr("Parameter List")
+        name: qsTr("Standby")
         index: 27
-        icon: "parameter-list"
+        icon: "poweroff"
     }
 
 

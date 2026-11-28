@@ -11,6 +11,7 @@
 #include "propertyhelper.h"
 #include "qenumeration.h"
 #include "qutilitis.h"
+#include "ibppressure.h"
 
 class QConverter : public QObject
 {
@@ -59,6 +60,7 @@ public:
     QMETA_ENUM(EnumECG, ECG_LEAD_3_WIRE_TYPE)
     QMETA_ENUM(EnumECG, ECG_LEAD_5_WIRE_TYPE)
     QMETA_ENUM(EnumECG, ECG_ASYSTOLE_DELAY)
+    QMETA_ENUM(EnumECG, ECG_ST_POINT)
 
     // NIBP
     QMETA_ENUM(EnumNIBP, NIBP_INTERVL)
@@ -328,6 +330,17 @@ public:
         return QString(metaECG_ASYSTOLE_DELAY.valueToKey(enumValue))
                 .replace("ECG_ASYSTOLE_", "")
                 .replace("_", " ");
+    }
+
+    // ECG_ST_POINT_J_60_80 -> "J+60/80 msec"
+    Q_INVOKABLE inline QString ecgStPointToString(const int enumValue)
+    {
+        QStringList parts = QString(metaECG_ST_POINT.valueToKey(enumValue))
+                .replace("ECG_ST_POINT_", "")
+                .split("_");
+        if (parts.size() < 2 || parts.first() != "J")
+            return QString();
+        return parts.takeFirst() + "+" + parts.join("/") + " msec";
     }
 
     //NIBP
@@ -1139,13 +1152,13 @@ public:
     Q_INVOKABLE inline QStringList ecgHrSourceToList()
     {
         QStringList keys;
-        QString sizeKey = "NUM SIZE";
-        for (int key = 0; key < metaECG_SOURCE_TYPE.keyCount(); key++) {
-            keys.push_back(ecgHrSourceToString(key));
+
+        for (int source = EnumECG::ECG_SOURCE_AUTO;
+             source <= EnumECG::ECG_SOURCE_IBP2;
+             ++source) {
+            keys.push_back(ecgHrSourceToString(source));
         }
-        if (keys.contains(sizeKey)) {
-            keys.removeLast();
-        }
+
         return keys;
     }
 
@@ -1173,6 +1186,15 @@ public:
         }
         if (keys.contains(sizeKey)) {
             keys.removeLast();
+        }
+        return keys;
+    }
+
+    Q_INVOKABLE inline QStringList ecgStPointToList()
+    {
+        QStringList keys;
+        for (int key = 0; key < EnumECG::ECG_ST_POINT_NUM_SIZE; key++) {
+            keys.push_back(ecgStPointToString(key));
         }
         return keys;
     }
@@ -1459,6 +1481,27 @@ public:
         return keys;
     }
 
+    Q_INVOKABLE QString ibpPressureText(double pressureMmHg, int unit) const
+    {
+        return QString::number(
+            IbpPressure::fromMmHg(pressureMmHg, unit),
+            'f',
+            IbpPressure::decimals(unit));
+    }
+
+    Q_INVOKABLE QString ibpPressureUnitText(int unit) const
+    {
+        switch (unit) {
+        case EnumIBP::IBP_UNIT_KPa:
+            return QStringLiteral("kPa");
+
+        case EnumIBP::IBP_UNIT_cmH2O:
+            return QStringLiteral("cmH2O");
+
+        default:
+            return QStringLiteral("mmHg");
+        }
+    }
     // DATA CONVERTER
 
     Q_INVOKABLE inline QVariant unitPressureConvert(int baseUnit, int unit, QVariant value)

@@ -26,6 +26,7 @@ struct Situation
     bool No_CABLE;
     bool ECG_DEFECT;
     bool ECG_LEARNING;
+    bool CANNOT_ANALYZE_ECG;
 };
 
 struct DisconnectedWire
@@ -84,6 +85,7 @@ Q_SIGNALS:
     void sendECGAlarmBoard (int alarmCondition, output alarmParam);
     void sendArrAlarmConditions(arrhythmiaCurrentSituation ACS);
     void sendStAlarmConditions (stCurrentSituation STCS);
+    void sendRateCandidates(int rate, output high, output low);
 
 
 
@@ -94,6 +96,7 @@ public Q_SLOTS:
     void getEcgResultParam(RepEcgParamResult value);
     void getArrAlarmCondition(arrhythmiaFinalSituation afs);
     void getStAlarmCondition(stFinalSituation stfs);
+    void resetRateInput();
 
 
 private:
@@ -109,6 +112,9 @@ private:
     void ecgCheckLeadOffs(output o);
     void ecgCheckLeadOff10Wires(output O);
     void ecgHeartRateRange(output);
+    void publishRateCandidates();
+
+    arrhythmiaFinalSituation lastRateArr{};
 
 
 
@@ -125,6 +131,7 @@ private:
         output alarmParam_EXT_BRADY;
 
         output alarmParam_ECG_LEARNING;
+        output alarmParam_ECG_CANNOT_ANALYZE;
 
         output alarmParam_ECG_NoCable;
         output alarmParam_ECG_DEFECT;

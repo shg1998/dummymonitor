@@ -20,3 +20,7 @@ singleton Maintenance 1.0 Maintenance.qml
 singleton Review 1.0 Review.qml
 singleton TimepieceSetting 1.0 Timepiece.qml
 singleton AiSetting 1.0 AI.qml
+singleton VolumeSetting 1.0 Volume.qml
+singleton BrightnessSetting 1.0 Brightness.qml
+singleton AlarmSetupSetting 1.0 AlarmSetup.qml
+

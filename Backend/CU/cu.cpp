@@ -110,6 +110,7 @@ void Cu::initConnections(void)
     QObject::connect(&srcIpcUi, &IpcUi::sendNotifierCu,           this, &Cu::getUINotifierData,Qt::DirectConnection);
     QObject::connect(&srcIpcUi, &IpcUi::sendDeviceSettingCu,      this, &Cu::getDeviceData);
     QObject::connect(&srcIpcUi, &IpcUi::sendDeviceSettingCu,      this, &Cu::getDemo);
+    QObject::connect(&srcIpcUi, &IpcUi::sendDeviceSettingCu,      this, &Cu::getStandby);
     QObject::connect(&srcIpcUi, &IpcUi::sendNetworkSettingCu,     this, &Cu::getUINetworkData);
     QObject::connect(&srcIpcUi, &IpcUi::sendPatientSettingCu,     this, &Cu::getUIPatientData);
     QObject::connect(&srcIpcUi, &IpcUi::sendNibpSettingCu,        this, &Cu::getUINibpSetting);
@@ -139,6 +140,7 @@ void Cu::initConnections(void)
     QObject::connect(&srcIpcUi, &IpcUi::sendNIBPListSettingCu,    this, &Cu::getUINIBPListSetting);
     QObject::connect(&srcIpcUi, &IpcUi::sendLayoutCu,             this, &Cu::getUILayout);
     QObject::connect(&srcIpcUi, &IpcUi::sendVolumeCu,             this, &Cu::getUIVolume);
+    QObject::connect(&srcIpcUi, &IpcUi::sendBrightnessCu,         this, &Cu::getUIBrightness);
     QObject::connect(&srcIpcUi, &IpcUi::sendFirewallCu,           this, &Cu::getUIFirewall);
     QObject::connect(&srcIpcUi, &IpcUi::sendWifiCu,               this, &Cu::getUIWifi);
 
@@ -159,6 +161,7 @@ void Cu::initConnections(void)
     /* receive from Network to CU. */
     QObject::connect(&srcIpcNetwork, &ipcDTSMN::sendDeviceSettingCu,  this, &Cu::getDeviceData);
     QObject::connect(&srcIpcNetwork, &ipcDTSMN::sendNetworkDataCu,    this, &Cu::getNetworkData);
+    QObject::connect(&srcIpcNetwork, &ipcDTSMN::sendRemoteCommandCu,  this, &Cu::getNetworkRemoteCommand);
 
     /* receive from Prph to CU. */
     QObject::connect(&srcIpcPrph, &IpcPrph::sendDeviceSettingCu, this, &Cu::getDeviceData);
@@ -278,6 +281,22 @@ void Cu::getDemo(RepDeviceSetting value)
     srcIpcAnalogBoard.setDeviceSetting(_RepDeviceSetting);
     srcIpcSigProc.setDeviceSetting(_RepDeviceSetting);
     srcIpcAlarm.setDeviceSetting(_RepDeviceSetting);
+}
+
+// Standby (UI quick key): all services except UI pause until Resume Monitor
+// SigProc: no processing, DB: no storing, Alarm: no alarms, Recorder: no recording
+void Cu::getStandby(RepDeviceSetting value)
+{
+    if (_RepDeviceSetting.standby() == value.standby())
+        return;
+
+    _RepDeviceSetting.setStandby(value.standby());
+    qInfo() << (value.standby() ? "Standby" : "Resume monitor");
+
+    srcIpcSigProc.setDeviceSetting(_RepDeviceSetting);
+    srcIpcDB.setDeviceSetting(_RepDeviceSetting);
+    srcIpcAlarm.setDeviceSetting(_RepDeviceSetting);
+    srcIpcRecorder.setDeviceSetting(_RepDeviceSetting);
 }
 
 QString Cu::generateVersion()
@@ -421,14 +440,17 @@ void Cu::initialize()
 
     // --- Patient ---
     RepPatientSetting patientSetting;
-    patientSetting.setFirstName (sm->getValue("firstName",  "",    QSETTING_TYPE_STRING, "Patient").toString());
-    patientSetting.setLastName  (sm->getValue("lastName",   "",    QSETTING_TYPE_STRING, "Patient").toString());
-    patientSetting.setPatientNo (sm->getValue("patientId",  "",    QSETTING_TYPE_STRING, "Patient").toString());
-    patientSetting.setBedNo     (sm->getValue("bedNo",      1,     QSETTING_TYPE_INT,    "Patient").toInt());
-    patientSetting.setCategory  (sm->getValue("category",   0,     QSETTING_TYPE_INT,    "Patient").toInt());
-    patientSetting.setGender    (sm->getValue("gender",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
-    patientSetting.setWeight    (sm->getValue("weight",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
-    patientSetting.setHeight    (sm->getValue("height",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
+    // The keys are the ones the UI saves (Patient.qml : "patient/..."). With other keys the backend always started
+    // with the default bed 1, and the UI then "corrected" it to the saved bed : the TCP port and the IP follow the
+    // bed number, so every start changed the port/IP twice and the Central link was connected, dropped, connected.
+    patientSetting.setFirstName (sm->getValue("patient/firstName",  "",    QSETTING_TYPE_STRING, "Patient").toString());
+    patientSetting.setLastName  (sm->getValue("patient/lastName",   "",    QSETTING_TYPE_STRING, "Patient").toString());
+    patientSetting.setPatientNo (sm->getValue("patient/patientId",  "",    QSETTING_TYPE_STRING, "Patient").toString());
+    patientSetting.setBedNo     (sm->getValue("patient/bedNo",      1,     QSETTING_TYPE_INT,    "Patient").toInt());
+    patientSetting.setCategory  (sm->getValue("patient/category",   0,     QSETTING_TYPE_INT,    "Patient").toInt());
+    patientSetting.setGender    (sm->getValue("patient/gender",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
+    patientSetting.setWeight    (sm->getValue("patient/weight",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
+    patientSetting.setHeight    (sm->getValue("patient/height",     0,     QSETTING_TYPE_INT,    "Patient").toInt());
 
 
     // --- ECG ---
@@ -442,12 +464,15 @@ void Cu::initialize()
     ecgSetting.setFilter       (sm->getValue("ecg/filter",      ECG_FILTER_NORMAL,QSETTING_TYPE_INT,    "Ecg").toInt());
     ecgSetting.setWire         (sm->getValue("ecg/wire",        ECG_WIRE_3,       QSETTING_TYPE_INT,    "Ecg").toInt());
     ecgSetting.setPaceDetect   (sm->getValue("ecg/paceDetect",  false,            QSETTING_TYPE_BOOL,   "Ecg").toBool());
+    ecgSetting.setNoiseDetect  (sm->getValue("ecg/noiseDetect", false,            QSETTING_TYPE_BOOL,   "Ecg").toBool());
     ecgSetting.setSmartLead    (sm->getValue("ecg/smartLead",   false,            QSETTING_TYPE_BOOL,   "Ecg").toBool());
     ecgSetting.setAnalysisMode (sm->getValue("ecg/analysisMode",ECG_ANALYSIS_MDOE_SINGLE_LEAD,       QSETTING_TYPE_INT,    "Ecg").toInt());
     //SD
     ecgSetting.setIsoShift     (sm->getValue("ecg/st/isoShift", -80,              QSETTING_TYPE_INT,    "Ecg").toInt());
     ecgSetting.setStAnalyze    (sm->getValue("ecg/st/stAnalyze",false,            QSETTING_TYPE_BOOL,   "Ecg").toBool());
-    ecgSetting.setStShift      (sm->getValue("ecg/st/stShift",  110,              QSETTING_TYPE_INT,    "Ecg").toInt());
+    ecgSetting.setJShift       (sm->getValue("ecg/st/jShift",   50,               QSETTING_TYPE_INT,    "Ecg").toInt());
+    ecgSetting.setStOffset     (sm->getValue("ecg/st/stOffset", ECG_ST_POINT_J_60,QSETTING_TYPE_INT,    "Ecg").toInt());
+    ecgSetting.setStAdjust     (sm->getValue("ecg/st/stAdjust", false,            QSETTING_TYPE_BOOL,   "Ecg").toBool());
     //ArrThreshold
     ecgAlarmSetting.setAsystoleDelay   (sm->getValue("ecg/arrthreshold/asystoleDelay",   6,QSETTING_TYPE_INT,"Ecg").toInt());
     ecgAlarmSetting.setMultiformWindow (sm->getValue("ecg/arrthreshold/multiformWindow",15,QSETTING_TYPE_INT,"Ecg").toInt());
@@ -489,7 +514,7 @@ void Cu::initialize()
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Brady] = sm->getValue("ecg/arralarm/brady_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Pacer_Not_Capture] = sm->getValue("ecg/arralarm/pacer_not_capture_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Pacer_Not_Pacing] = sm->getValue("ecg/arralarm/pacer_not_pacing_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
-    enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Missed_Beat] = sm->getValue("ecg/arralarm/missed_beat_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
+    enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Missed_Beat] = sm->getValue("ecg/arralarm/missed_beat_enabled",true,QSETTING_TYPE_BOOL,"Ecg").toBool ();
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_NonsusVtach] = sm->getValue("ecg/arralarm/nonsusVtach_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_VentRhythm] = sm->getValue("ecg/arralarm/ventRhythm_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
     enableValue[ALARM_ECG_ITEM_SETTING_ARRHYTHMIA_Pause] = sm->getValue("ecg/arralarm/pause_enabled",false,QSETTING_TYPE_BOOL,"Ecg").toBool ();
@@ -576,9 +601,9 @@ void Cu::initialize()
     ibpSetting1.setLabel               (sm->getValue("ibp1/label",               IBP_LABEL_IBP, QSETTING_TYPE_INT,  "IBP").toInt());
     ibpSetting1.setFilter              (sm->getValue("ibp1/filter",              IBP_FILTER_22, QSETTING_TYPE_INT,  "IBP").toInt());
     ibpSetting1.setSweep               (sm->getValue("ibp1/sweep",               IBP_SWEEP_12_5,QSETTING_TYPE_INT,  "IBP").toInt());
-    ibpSetting1.setUnit                (IBP_UNIT_mmHg); // unit is not user-editable (disabled in Setup.qml), always mmHg
-    ibpSetting1.setHighScale           (sm->getValue("ibp1/highScale",           0,             QSETTING_TYPE_INT,  "IBP").toInt());    // 120 mmHg
-    ibpSetting1.setLowScale            (sm->getValue("ibp1/lowScale",            3,             QSETTING_TYPE_INT,  "IBP").toInt());    // -20 mmHg
+    ibpSetting1.setUnit(qBound(int(IBP_UNIT_mmHg), sm->getValue("ibp1/unit", IBP_UNIT_mmHg, QSETTING_TYPE_INT, "IBP").toInt(), int(IBP_UNIT_cmH2O)));
+    ibpSetting1.setHighScale           (sm->getValue("ibp1/highScale",           200,           QSETTING_TYPE_INT,  "IBP").toInt());    // mmHg (default of the IBP label : 200)
+    ibpSetting1.setLowScale            (sm->getValue("ibp1/lowScale",            -20,           QSETTING_TYPE_INT,  "IBP").toInt());    // mmHg
     ibpSetting1.setGrid                (sm->getValue("ibp1/grid",                false,         QSETTING_TYPE_BOOL, "IBP").toBool());
     ibpSetting1.setAlwaysAutoScale     (sm->getValue("ibp1/alwaysAutoScale",     false,         QSETTING_TYPE_BOOL, "IBP").toBool());
     ibpSetting1.setArtCathDisconnectALM(sm->getValue("ibp1/artCathDisconnectALM",false,         QSETTING_TYPE_BOOL, "IBP").toBool());
@@ -590,9 +615,9 @@ void Cu::initialize()
     ibpSetting2.setLabel               (sm->getValue("ibp2/label",               IBP_LABEL_IBP, QSETTING_TYPE_INT,  "IBP").toInt());
     ibpSetting2.setFilter              (sm->getValue("ibp2/filter",              IBP_FILTER_22, QSETTING_TYPE_INT,  "IBP").toInt());
     ibpSetting2.setSweep               (sm->getValue("ibp2/sweep",               IBP_SWEEP_12_5,QSETTING_TYPE_INT,  "IBP").toInt());
-    ibpSetting2.setUnit                (IBP_UNIT_mmHg); // unit is not user-editable (disabled in Setupibp2.qml), always mmHg
-    ibpSetting2.setHighScale           (sm->getValue("ibp2/highScale",           0,             QSETTING_TYPE_INT,  "IBP").toInt());    // 120 mmHg
-    ibpSetting2.setLowScale            (sm->getValue("ibp2/lowScale",            3,             QSETTING_TYPE_INT,  "IBP").toInt());    // -20 mmHg
+    ibpSetting2.setUnit(qBound(int(IBP_UNIT_mmHg), sm->getValue("ibp2/unit", IBP_UNIT_mmHg, QSETTING_TYPE_INT, "IBP").toInt(), int(IBP_UNIT_cmH2O)));
+    ibpSetting2.setHighScale           (sm->getValue("ibp2/highScale",           200,           QSETTING_TYPE_INT,  "IBP").toInt());    // mmHg (default of the IBP label : 200)
+    ibpSetting2.setLowScale            (sm->getValue("ibp2/lowScale",            -20,           QSETTING_TYPE_INT,  "IBP").toInt());    // mmHg
     ibpSetting2.setGrid                (sm->getValue("ibp2/grid",                false,         QSETTING_TYPE_BOOL, "IBP").toBool());
     ibpSetting2.setAlwaysAutoScale     (sm->getValue("ibp2/alwaysAutoScale",     false,         QSETTING_TYPE_BOOL, "IBP").toBool());
     ibpSetting2.setArtCathDisconnectALM(sm->getValue("ibp2/artCathDisconnectALM",false,         QSETTING_TYPE_BOOL, "IBP").toBool());
@@ -601,6 +626,8 @@ void Cu::initialize()
     // --- GAS ---
     RepGasSetting gasSetting;
     gasSetting.setIsModuleActive   (sm->getValue("gas/isModuleActive",false, QSETTING_TYPE_BOOL,"GAS").toBool());
+    // same key and default as the UI (GAS_CO2_UNIT_V = 0), so the other processes do not start with a wrong unit
+    gasSetting.setCo2Unit          (sm->getValue("gas/co2Unit",0, QSETTING_TYPE_INT,"GAS").toInt());
 
     // --- Bfa ---
     RepBfaSetting bfaSetting;
@@ -612,10 +639,12 @@ void Cu::initialize()
     networkSetting.setPortUDP (sm->getValue("Network/portUDP",40,QSETTING_TYPE_INT,"NETWORK").toInt());
 
     networkSetting.setPortTCP (sm->getValue("Network/portTCP",51,QSETTING_TYPE_INT,"NETWORK").toInt());
-    networkSetting.setIp (sm->getValue("Network/ip","192.168.11.102",QSETTING_TYPE_STRING,"NETWORK").toString());
-    networkSetting.setIpCentral (sm->getValue("Network/ipCentral","192.168.11.200",QSETTING_TYPE_STRING,"NETWORK").toString());
+    networkSetting.setIp (sm->getValue("Network/ip","192.168.1.102",QSETTING_TYPE_STRING,"NETWORK").toString());
+    networkSetting.setIpCentral (sm->getValue("Network/ipCentral","192.168.1.200",QSETTING_TYPE_STRING,"NETWORK").toString());
    // networkSetting. (sm->getValue("Network/vendor","Central",QSETTING_TYPE_STRING,"NETWORK").toString());
     networkSetting.setIpMethod (sm->getValue("Network/ipMethod","static",QSETTING_TYPE_STRING,"NETWORK").toString() == "dhcp" ? 1 : 0);
+    // the Central connection is always on (there is no switch any more)
+    networkSetting.setIsCentral (true);
 
 
 
@@ -649,6 +678,24 @@ void Cu::initialize()
 
 
 
+    const qint64 startupTimestamp = QDateTime::currentMSecsSinceEpoch();
+
+    patientSetting.setTimestamp(startupTimestamp);
+    ecgSetting.setTimestamp(startupTimestamp);
+    ecgAlarmSetting.setTimestamp(startupTimestamp);
+    nibpSetting.setTimestamp(startupTimestamp);
+    spo2Setting.setTimestamp(startupTimestamp);
+    respSetting.setTimestamp(startupTimestamp);
+    tempSetting.setTimestamp(startupTimestamp);
+    ibpSetting1.setTimestamp(startupTimestamp);
+    ibpSetting2.setTimestamp(startupTimestamp);
+    gasSetting.setTimestamp(startupTimestamp);
+    bfaSetting.setTimestamp(startupTimestamp);
+    networkSetting.setTimestamp(startupTimestamp);
+    alarmSetting.setTimestamp(startupTimestamp);
+
+
+
     // --- Broadcast to all subsystems ---
     //AnalogBoard
     srcIpcAnalogBoard.setPatientSetting (patientSetting);
@@ -656,6 +703,7 @@ void Cu::initialize()
     srcIpcAnalogBoard.setNibpSetting    (nibpSetting);
     srcIpcAnalogBoard.setRespSetting    (respSetting);
     srcIpcAnalogBoard.setSpo2Setting    (spo2Setting);
+    srcIpcAnalogBoard.setGasSetting     (gasSetting);
     srcIpcAnalogBoard.setInitialized    (true);
     //UiS
     srcIpcUiS.setEcgSetting (ecgSetting);
@@ -663,6 +711,7 @@ void Cu::initialize()
     srcIpcUiS.setRespSetting (respSetting);
     srcIpcUiS.setIbp1Setting (ibpSetting1);
     srcIpcUiS.setIbp2Setting (ibpSetting2);
+    srcIpcUiS.setGasSetting  (gasSetting);
   //  srcIpcUiS.setIbp3Setting (ibpSetting1);
    // srcIpcUiS.setIbp4Setting (ibpSetting1);
     srcIpcUiS.setInitialized (true);
@@ -672,16 +721,24 @@ void Cu::initialize()
     srcIpcSigProc.setEcgSetting      (ecgSetting);
     srcIpcSigProc.setIbp1Setting     (ibpSetting1);
     srcIpcSigProc.setIbp2Setting     (ibpSetting2);
+    srcIpcSigProc.setGasSetting      (gasSetting);
    // srcIpcSigProc.setIbp3Setting     (ibpSetting1);
    // srcIpcSigProc.setIbp4Setting     (ibpSetting1);
     srcIpcSigProc.setAlarmEcgSetting (ecgAlarmSetting);
     srcIpcSigProc.setInitialized (true);
     //Alarm
+    srcIpcAlarm.setEcgSetting(ecgSetting);
     srcIpcAlarm.setAlarmSetting   (alarmSetting);
-    srcIpcAlarm.setAlarmEcgSetting (ecgAlarmSetting);
+    srcIpcAlarm.setAlarmEcgSetting(ecgAlarmSetting);
+    srcIpcNetwork.setAlarmEcgSetting(ecgAlarmSetting);   // limits for the Central
     srcIpcAlarm.setNibpSetting    (nibpSetting);
+    srcIpcAlarm.setIbp1Setting    (ibpSetting1);
+    srcIpcAlarm.setIbp2Setting    (ibpSetting2);
+    srcIpcAlarm.setTempSetting    (tempSetting);
+    srcIpcAlarm.setGasSetting     (gasSetting);
     srcIpcAlarm.setInitialized (true);
     //Prph
+    srcIpcPrph.setEcgSetting(ecgSetting);
     srcIpcPrph.setInitialized (true);
     //Ui
     srcIpcUi.setEcgSetting(ecgSetting);
@@ -695,7 +752,12 @@ void Cu::initialize()
     srcIpcUi.setInitialized (true);
 
 
-    //net
+    //net : the settings the Central needs (before this only the UI sent them, so until a setting page was opened the
+    //Network had the empty defaults : wrong gas unit, wrong IBP scale / label)
+    srcIpcNetwork.setIbp1Setting    (ibpSetting1);
+    srcIpcNetwork.setIbp2Setting    (ibpSetting2);
+    srcIpcNetwork.setTempSetting    (tempSetting);
+    srcIpcNetwork.setGasSetting     (gasSetting);
     srcIpcNetwork.setNetworkSetting (networkSetting);
     srcIpcNetwork.setInitialized (true);
 

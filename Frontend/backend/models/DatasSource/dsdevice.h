@@ -9,6 +9,8 @@
 
 #include "extra/propertyhelper.h"
 #include "rep_ipcGlobal_merged.h"
+#include "../startuptiming.h"
+#include "../startupobjects.h"
 
 class DSDevice: public QObject
 {
@@ -37,6 +39,18 @@ class DSDevice: public QObject
     Q_INVOKABLE void reboot();
     Q_INVOKABLE void getVersion();
     Q_INVOKABLE void requestPowerDialog();
+    // startup timing mark from QML: dsDevice.startupMark("what") -> journal line "TIMING what: ..."
+    Q_INVOKABLE void startupMark(const QString &what) { logStartupMark(what); }
+    // object census of the finished UI (startupobjects.h): how many QML objects of which types, per part of the UI.
+    // Only when BEDUI_CENSUS or BEDUI_SAMPLE is set (main.qml checks censusEnabled()).
+    Q_INVOKABLE bool censusEnabled() const { return startupobjects::enabled(); }
+    Q_INVOKABLE void startupCensus(const QString &label, const QVariantList &roots) { startupobjects::census(label, roots); }
+    Q_INVOKABLE void startupCensusEach(const QString &label, const QVariantList &roots) { startupobjects::censusEach(label, roots); }
+    Q_INVOKABLE void startupImages(const QString &label, const QVariantList &roots) { startupobjects::images(label, roots); }
+    // main.qml reveals the finished UI: tells BedUIS (separate process) to end its startup splash
+    Q_INVOKABLE void uiRevealed() { writeUiVisibleMarker(); }
+    // main.qml: touch works, the startup is over for the user - the raised CPU priority of main() goes back to normal
+    Q_INVOKABLE void startupBoostEnd() { setStartupNice(0); }
 
 
     QQmlPropertyMap qDeviceProperty;
@@ -53,8 +67,14 @@ Q_SIGNALS:
     void statusServiceChanged(QVariantMap serviceMap);
     void statusVersionChanged(QVariantMap versionMap);
     void statusBatteryChanged(int value,bool ac);
+    void statusLowBatteryChanged(bool low);
+    // >0: seconds left to the automatic low battery shutdown, 0: canceled, -2: shutting down now
+    void statusShutdownCountdownChanged(int seconds);
 
     void openPowerDialog();
+    // sent once, when the QML side is ready (main.qml calls qmlLoaded() after the dock is built): the replica
+    // connection is started from it, see main.cpp
+    void qmlReady();
 
 public Q_SLOTS:
     void handleStateChanged(QRemoteObjectReplica::State state);

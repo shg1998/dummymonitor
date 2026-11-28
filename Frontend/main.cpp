@@ -3,15 +3,22 @@
 #include <QFontDatabase>
 #include <QIcon>
 #include <QLatin1String>
+#include <QDir>
+#include <QFile>
 #include <QQmlApplicationEngine>
 #include <QQmlPropertyMap>
 #include <QQuickStyle>
 #include <QQuickView>
 #include <QScreen>
+#include <QTimer>
 #include <QTouchDevice>
 #include <QWindow>
 
 #include <backend/models/settingmanager.h>
+#include <backend/models/startuptiming.h>
+#include <backend/models/startupprofile.h>
+
+#include <memory>
 
 #include "MetaTypeRegistrar.h"
 #include "backend/models/GlobalKeyFilter.h"
@@ -95,6 +102,7 @@ void initConnections(DSDevice &dsDevice,
                      , &dsRecorder](bool initialized) {
         if (initialized) {
             qDebug() << "Replica is initialized and ready to use!";
+            logStartupMark("replica initialized");
             dsDevice.repLoaded();//rep init
 
             // send to server
@@ -117,7 +125,7 @@ void initConnections(DSDevice &dsDevice,
             QObject::connect(&dsResp, &DSResp::respSettingChanged,ptr.data(),&IpcUiReplica::sendRespSetting,Qt::DirectConnection);
             QObject::connect(&dsTemp,&DSTemp::tempSettingChanged,ptr.data(), &IpcUiReplica::sendTempSetting,Qt::DirectConnection);
             SEND_CONNECTION(dsGas,DSGas,gasSettingChanged,sendGasSetting);
-           // SEND_CONNECTION(dsBfa,DSBfa,bfaSettingChanged,sendB);
+            QObject::connect(&dsBfa, &DSBfa::bfaSettingChanged, ptr.data(), &IpcUiReplica::sendBfaSetting, Qt::DirectConnection);
             QObject::connect(&dsRecorder,&DSRecorder::recorderSettingChanged,ptr.data(),&IpcUiReplica::sendRecorderSetting,Qt::DirectConnection);
             QObject::connect(&dsRecorder,&DSRecorder::nibpListSettingChanged,ptr.data(),&IpcUiReplica::sendNIBPListSetting,Qt::DirectConnection);
             //alarm
@@ -157,9 +165,11 @@ void initConnections(DSDevice &dsDevice,
             RECEIVE_CONNECTION(dsNibp, DSNibp, NibpResultChanged, getNibpResult);
             RECEIVE_CONNECTION(dsNibp, DSNibp, NibpRtcpResultChanged, getNibpRtcpResult);
             RECEIVE_CONNECTION(dsNibp, DSNibp, NibpSettingChanged, getNibpSetting);
+            RECEIVE_CONNECTION(dsNibp, DSNibp, RemoteCommandChanged, getRemoteCommand);
             RECEIVE_CONNECTION(dsEcg, DSEcg, EcgSettingChanged, getEcgSetting);
             RECEIVE_CONNECTION(dsEcg, DSEcg, EcgResultChanged, getEcgResult);
             RECEIVE_CONNECTION(dsEcg, DSEcg, EcgParamResultChanged, getEcgResultParam);
+            RECEIVE_CONNECTION(dsEcg, DSEcg, HeartBeatChanged, getHeartBeat);
             QObject::connect(ptr.data(), &T::EcgFlagChanged, &dsEcg, &DSEcg::getECGFlagData);
             RECEIVE_CONNECTION(dsAlarm, DSAlarm, AlarmEcgSettingChanged,getEcgAlarmSetting );
             RECEIVE_CONNECTION(dsIbp, DSIbp, Ibp1ResultChanged, getIbp1Result);
@@ -197,9 +207,29 @@ void hideCursorGlobally(QApplication &app, QQuickWindow *window)
         });
     }
 }
+
+// logs the first emission of a window signal (timing mark), then disconnects; the signals of a frame come from the render thread
+template<typename Signal>
+void markFirstEmission(QQuickWindow *window, Signal signal, const char *what)
+{
+    auto connection = std::make_shared<QMetaObject::Connection>();
+    *connection = QObject::connect(window, signal, window, [connection, what]() {
+        QObject::disconnect(*connection);
+        logStartupMark(what);
+    }, Qt::DirectConnection);
+}
+
 //static QJSValue example_qjsvalue_singletontype_provider(QQmlEngine *engine, QJSEngine *scriptEngine);
 int main(int argc, char *argv[])
 {
+    // BEDUI_SAMPLE=1 (or the interval in ms): sampling profile of the main thread, printed as PROFILE lines after
+    // BEDUI_SAMPLE_SECONDS (default 50) of running, see startupprofile.h. Off unless the variable is set.
+    const int sampleMs = qEnvironmentVariableIntValue("BEDUI_SAMPLE");
+    if (sampleMs > 0)
+        startupprofile::start(sampleMs == 1 ? 20 : sampleMs);
+    logStartupMark("main() entered");
+    if (startupNiceValue() != 0)
+        setStartupNice(startupNiceValue());     // back to 0 by main.qml (dsDevice.startupBoostEnd) when touch works
     //    qputenv("QSG_RENDER_LOOP", "basic");//basic
     //    qputenv("QT_QPA_PLATFORM", "eglfs");
     //    qputenv("QT_QPA_EGLFS_INTEGRATION", "eglfs_kms");
@@ -213,7 +243,10 @@ int main(int argc, char *argv[])
     qputenv("QT_IM_MODULE", QByteArray("qtvirtualkeyboard"));
     qputenv("QT_VIRTUALKEYBOARD_STYLE", "royal");
     qputenv("QT_VIRTUALKEYBOARD_LAYOUT_PATH", "qrc:/Virtualkeyboard/Layouts");
-    qputenv("QT_LOGGING_RULES", "qt.qml.debug=true");
+    // rules given from outside win (diagnostics: QT_LOGGING_RULES="qt.qml.diskcache=true" prints why a
+    // precompiled QML file is rejected), without them the default stays as it was
+    if (!qEnvironmentVariableIsSet("QT_LOGGING_RULES"))
+        qputenv("QT_LOGGING_RULES", "qt.qml.debug=true");
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
@@ -223,11 +256,23 @@ int main(int argc, char *argv[])
 
 
     QApplication app(argc, argv);
+    logStartupMark("QApplication created");
+    if (sampleMs > 0) {
+        const int sampleSeconds = qEnvironmentVariableIsSet("BEDUI_SAMPLE_SECONDS")
+                ? qEnvironmentVariableIntValue("BEDUI_SAMPLE_SECONDS") : 50;
+        QTimer::singleShot(sampleSeconds * 1000, &app, []() { startupprofile::reportAndStop(); });
+    }
+    // a precompiled (qmlcachegen) QML file is rejected when the Qt it was built with differs from the Qt that runs it
+    logStartupMark(QStringLiteral("Qt runtime %1, built with %2, QML_DISABLE_DISK_CACHE=%3 QML_FORCE_DISK_CACHE=%4")
+                   .arg(QString::fromLatin1(qVersion()), QStringLiteral(QT_VERSION_STR),
+                        QString::fromLocal8Bit(qgetenv("QML_DISABLE_DISK_CACHE")),
+                        QString::fromLocal8Bit(qgetenv("QML_FORCE_DISK_CACHE"))));
     SharedLib::registerMetaTypes();
     app.setOverrideCursor(Qt::BlankCursor);
 
     GlobalKeyFilter *keyFilter = new GlobalKeyFilter(&app);
     app.installEventFilter(keyFilter);
+
 
     QQmlApplicationEngine engine;
     QIcon::setThemeName("iconpack");
@@ -255,7 +300,6 @@ int main(int argc, char *argv[])
 
 
     //DATA SOURCES
-    QQuickView viewer;
     DSDevice dsDevice;
     DSNetwork dsNetwork;
     DSPatient dsPatient;
@@ -303,6 +347,13 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("dsGas", &dsGas);
     engine.rootContext()->setContextProperty("dsBfa", &dsBfa);
     engine.rootContext()->setContextProperty("globalKeyFilter", keyFilter);
+    // main.qml: the startup cover is only a transparent touch blocker, the UI below it is shown while it is built and
+    // the loading screen is BedUIS's splash (its own process, so it keeps animating while this one is busy).
+    // BEDUI_OPAQUE_COVER=1 brings back the opaque splash cover of this window.
+    engine.rootContext()->setContextProperty("startupCoverTransparent", !qEnvironmentVariableIsSet("BEDUI_OPAQUE_COVER"));
+    // when the finished UI is shown, see main.qml (revealStage): 0 after the data, 1 after the dock (default), 2 before the dock
+    engine.rootContext()->setContextProperty("startupRevealStage",
+                                             qEnvironmentVariableIsSet("BEDUI_REVEAL") ? qEnvironmentVariableIntValue("BEDUI_REVEAL") : 1);
 
 
 
@@ -314,7 +365,17 @@ int main(int argc, char *argv[])
     engine.rootContext()->setContextProperty("mytrans", &mTrans);
 
 
+    // low battery -> NIBP can't be started
+    QObject::connect(&dsDevice, &DSDevice::statusLowBatteryChanged, &dsNibp, &DSNibp::setLowBattery);
+
     //UI DYNAMIC PROPERTY
+    // key must exist before QML loads, otherwise bindings that read it before PageSetting sets it (QDockView) may never update
+    dsDevice.qDeviceProperty.insert("shortcutKeys", QVariantList());
+    // The dock is built after the first frame now (main.qml), and it is the dock that sets dockState to SHOW. The
+    // footer (the dock's place) is visible only while dockState is SHOW, so the window would be laid out without the
+    // footer and jump when the dock arrives. Starting with SHOW reserves the dock's place from the first frame.
+    dsDevice.qDeviceProperty.insert("dockState", int(EnumUI::DOCK_STATE_SHOW));
+
     QObject::connect(&dsDevice.qDeviceProperty,
                      &QQmlPropertyMap::valueChanged,
                      &dsDevice,
@@ -373,7 +434,7 @@ int main(int argc, char *argv[])
 
     RemoteClients<IpcUiReplica> RemoteClient;
     // RemoteClient.initInSecure("192.168.4.174", 65212);
-    RemoteClient.initSecure("127.0.0.1", 65212);
+    // RemoteClient.initSecure(...) is called below, when the QML side is ready
     initConnections(dsDevice,
                     dsDB,
                     dsRecorder,
@@ -392,6 +453,15 @@ int main(int argc, char *argv[])
                     dsBfa,
                     RemoteClient.getNodePtr());
 
+    // The replica connection starts when the QML side is ready: main.qml calls dsDevice.qmlLoaded() once the dock, and
+    // with it every setting singleton, is built. The window is shown first and the dock is built after its first frame
+    // (see main.qml); connecting only then keeps the order the app always had: every QML Connections exists before the
+    // first data of the replica arrives (an asynchronous dock broke that order and was measured 5 s slower).
+    QObject::connect(&dsDevice, &DSDevice::qmlReady, &app, [&RemoteClient]() {
+        logStartupMark("replica connection starts");
+        RemoteClient.initSecure("127.0.0.1", 65212);
+    }, Qt::DirectConnection);   // direct: a queued call waited behind the first frame of the dock (measured 1.15 s)
+
     // *****************************************
       QThread::currentThread()->setPriority(QThread::HighestPriority);
     const QUrl url(QStringLiteral("qrc:/main.qml"));
@@ -402,12 +472,28 @@ int main(int argc, char *argv[])
         if (!obj && url == objUrl)
             QCoreApplication::exit(-1);
         qDebug() << "QML loaded!";
-        dsDevice.qmlLoaded();//QML init
+        logStartupMark("objectCreated");
+        // dsDevice.qmlLoaded() is called by main.qml when the dock is built (it starts the replica connection)
 
         if (QQuickWindow *window = qobject_cast<QQuickWindow *>(obj)) {
             hideCursorGlobally(app, window);
+
+            // timing mark of the first frame handed to the display (the connection removes itself); main.qml builds
+            // the dock after it
+            markFirstEmission(window, &QQuickWindow::frameSwapped, "first frame swapped");
+
+            // frames per phase in the PROFILE report (render thread, counter only; off unless BEDUI_SAMPLE)
+            if (qEnvironmentVariableIntValue("BEDUI_SAMPLE") > 0)
+                QObject::connect(window, &QQuickWindow::frameSwapped, window, []() { ++g_startupFrames; },
+                                 Qt::DirectConnection);
+
+            // BedUIS is told by main.qml (dsDevice.uiRevealed()) when the finished UI is revealed; until then this
+            // window is fully transparent and the splash of BedUIS is what the user sees
+
         }
     }, Qt::QueuedConnection);
+    logStartupMark("engine.load begin");
     engine.load(url);
+    logStartupMark("engine.load returned (QML tree built)");
     return app.exec();
 }

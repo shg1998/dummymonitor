@@ -12,6 +12,9 @@
 #include "enumeration/eibp.h"
 #include "types.h"
 #include "qconverter.h"
+#include "heartrateselector.h"
+#include "enumeration/eecg.h"
+#include "enumeration/ebfa.h"
 
 using namespace EnumIBP;
 
@@ -30,7 +33,7 @@ class QConst : public QObject
     CONST_PROPERTY(QString,SPO2_COLOR ,"#9400d3")
     CONST_PROPERTY(QString,NIBP_COLOR ,"#ffffff")
     CONST_PROPERTY(QString,IBP1_COLOR ,"#F00000")
-    CONST_PROPERTY(QString,IBP2_COLOR ,"#F00000")
+    CONST_PROPERTY(QString,IBP2_COLOR ,"#1E90FF")
     CONST_PROPERTY(QString,RESP_COLOR ,"#ffff00")
     CONST_PROPERTY(QString,TEMP_COLOR ,"#00cde1")
     CONST_PROPERTY(QString,GAS_COLOR ,"#ffff00")
@@ -342,11 +345,65 @@ class QConst : public QObject
 
     //BFA
     CONST_PROPERTY (QVariantList ,BFAAlarm,Utilits::listGenerator (20,100,1))
+    CONST_TYPE(int, BFA_INVALID_VALUE, BFA_INVALID_VALUE)
 
 
     public:
         explicit QConst (QObject *parent = nullptr) ;
         static QString getAlarmColor(const int level);
+        Q_INVOKABLE int selectHeartRateSource(
+            int requested,
+            int ecg,
+            int spo2,
+            int ibp1,
+            int ibp2) const
+        {
+            static_assert(
+                int(EnumECG::ECG_SOURCE_AUTO) ==
+                    HeartRateSelection::Auto,
+                "Auto source mapping"
+            );
+
+            static_assert(
+                int(EnumECG::ECG_SOURCE_ECG) ==
+                    HeartRateSelection::Ecg,
+                "ECG source mapping"
+            );
+
+            static_assert(
+                int(EnumECG::ECG_SOURCE_SPO2) ==
+                    HeartRateSelection::Spo2,
+                "SpO2 source mapping"
+            );
+
+            static_assert(
+                int(EnumECG::ECG_SOURCE_IBP1) ==
+                    HeartRateSelection::Ibp1,
+                "IBP1 source mapping"
+            );
+
+            static_assert(
+                int(EnumECG::ECG_SOURCE_IBP2) ==
+                    HeartRateSelection::Ibp2,
+                "IBP2 source mapping"
+            );
+
+            static_assert(
+                ECG_INVALID_NUMBER == -1 &&
+                SPO2_INVALID_NUMBER == 0 &&
+                IBP_INVALID_NUMBER == 9998 &&
+                IBP_BLANK_NUMBER == 9999,
+                "Rate sentinel mapping"
+            );
+
+            return HeartRateSelection::select(
+                requested,
+                ecg,
+                spo2,
+                ibp1,
+                ibp2
+            ).source;
+        }
 
 public slots:
     const  QVariantList getIBPScaleList(QString IBP_LABEL_TYPE,QString IBP_UNIT_LABEL);

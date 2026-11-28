@@ -5,7 +5,7 @@ CONFIG += c++1z
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 

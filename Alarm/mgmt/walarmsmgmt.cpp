@@ -94,6 +94,8 @@ WAlarmsMgmt::WAlarmsMgmt(QObject *parent):
 
         {RESP_TECH_CHECK_LEADS,EnumSMN::RESP_CHECK_LEADS},
 
+        {BATTERY_TECH_LOW_BATTERY,EnumSMN::LOW_BATTERY},
+
         {IBP1_TECH_NO_SENSOR,EnumSMN::IBP1_NO_SENSOR},
         {IBP1_TECH_STATIC_PRESSURE,EnumSMN::IBP1_STATIC_PRESSURE},
         {IBP1_TECH_ADJUST_SCALE,EnumSMN::IBP1_ADJUST_SCALE},
@@ -104,6 +106,8 @@ WAlarmsMgmt::WAlarmsMgmt(QObject *parent):
         {IBP1_TECH_NO_SENSOR_UNABLE_ZERO,EnumSMN::IBP1_NO_SENSOR_UNABLE_TO_ZERO},
         {IBP1_TECH_OVERRANGE_FAILED_ZEROING,EnumSMN::IBP1_OVER_RANGE_FAILED_ZEROING},
         {IBP1_TECH_UNSTABLE_PRESSURE_UNABLE_ZERO,EnumSMN::IBP1_UNSTABLE_PRESSURE_UNABLE_TO_ZE},
+        {IBP1_TECH_CATH_DISCON,EnumSMN::IBP1_CATHETER_DISCONNECT},
+
 
         {ECG_PHYS_ASYSTOLE,EnumSMN::ASYSTOLE_ARRHYTHMIA_},
         {ECG_PHYS_HR_HIGH,EnumSMN::HR_HIGH},
@@ -142,7 +146,6 @@ WAlarmsMgmt::WAlarmsMgmt(QObject *parent):
         {TEMP_PHYS_DT_HIGH,EnumSMN::DT_HIGH},
         {TEMP_PHYS_DT_LOW,EnumSMN::DT_LOW},
 
-        {IBP1_PHYS_CATH_DISCON,EnumSMN::IBP1_CATHETER_DISCONNECT},
         {IBP1_PHYS_SYS_HIGH,EnumSMN::IBP1_SYS_HIGH},
         {IBP1_PHYS_SYS_LOW,EnumSMN::IBP1_SYS_LOW},
         {IBP1_PHYS_DIA_HIGH,EnumSMN::IBP1_DIA_HIGH},
@@ -201,7 +204,57 @@ WAlarmsMgmt::WAlarmsMgmt(QObject *parent):
         {ST_PHYS_V5_HIGH,EnumSMN::ST_V5_HIGH},
         {ST_PHYS_V5_LOW,EnumSMN::ST_V5_LOW},
         {ST_PHYS_V6_HIGH,EnumSMN::ST_V6_HIGH},
-        {ST_PHYS_V6_LOW,EnumSMN::ST_V6_LOW}
+        {ST_PHYS_V6_LOW,EnumSMN::ST_V6_LOW},
+
+        // IBP2
+        {IBP2_TECH_NO_SENSOR,EnumSMN::IBP2_NO_SENSOR},
+        {IBP2_TECH_STATIC_PRESSURE,EnumSMN::IBP2_STATIC_PRESSURE},
+        {IBP2_TECH_ADJUST_SCALE,EnumSMN::IBP2_ADJUST_SCALE},
+        {IBP2_TECH_SEARCH,EnumSMN::IBP2_SEARCH},
+        {IBP2_TECH_NO_SENSOR_UNABLE_CALIBRATE,EnumSMN::IBP2_NO_SENSOR_UNABLE_TO_CALIB},
+        {IBP2_TECH_OVERRANGE_UNABLE_CALIBRATE,EnumSMN::IBP2_OVER_RANGE_FAILED_CALIB},
+        {IBP2_TECH_UNSTABLE_PRESSURE_UNABLE_CALIBRATE,EnumSMN::IBP2_UNSTABLE_PRESSURE_UNABLE_TO_C},
+        {IBP2_TECH_NO_SENSOR_UNABLE_ZERO,EnumSMN::IBP2_NO_SENSOR_UNABLE_TO_ZERO},
+        {IBP2_TECH_OVERRANGE_FAILED_ZEROING,EnumSMN::IBP2_OVER_RANGE_FAILED_ZEROING},
+        {IBP2_TECH_UNSTABLE_PRESSURE_UNABLE_ZERO,EnumSMN::IBP2_UNSTABLE_PRESSURE_UNABLE_TO_Z},
+        {IBP2_TECH_CATH_DISCON,EnumSMN::IBP2_CATHETER_DISCONNECT},
+        {IBP2_PHYS_SYS_HIGH,EnumSMN::IBP2_SYS_HIGH},
+        {IBP2_PHYS_SYS_LOW,EnumSMN::IBP2_SYS_LOW},
+        {IBP2_PHYS_DIA_HIGH,EnumSMN::IBP2_DIA_HIGH},
+        {IBP2_PHYS_DIA_LOW,EnumSMN::IBP2_DIA_LOW},
+        {IBP2_PHYS_MEAN_HIGH,EnumSMN::IBP2_MEAN_HIGH},
+        {IBP2_PHYS_MEAN_LOW,EnumSMN::IBP2_MEAN_LOW},
+
+        // Gas / CO2
+        {GAS_TECH_SYSTEM_FAULT1,EnumSMN::CO2_SYSTEM_FAULT_1},
+        {GAS_TECH_SYSTEM_FAULT2,EnumSMN::CO2_SYSTEM_FAULT_2},
+        {GAS_TECH_SYSTEM_FAULT3,EnumSMN::CO2_SYSTEM_FAULT_3},
+        {GAS_TECH_SYSTEM_FAULT4,EnumSMN::CO2_SYSTEM_FAULT_4},
+        {GAS_TECH_CO2_INVALID,1016},   // "CO2 INVALID" : the name is a macro in module/gas.h
+        {GAS_TECH_REPLACE_ADAPTER,EnumSMN::CO2_REPLACE_ADAPTER},
+        {GAS_TECH_INVALID_AMBI_PRESSURE,EnumSMN::CO2_INVALID_AMBIENT_PRESSURE},
+        {GAS_TECH_INVALID_INTERNAL_TEMP,EnumSMN::CO2_INVALID_AMBIENT_TEMPERATURE},
+        {GAS_TECH_ZERO_REF_CALIB_REQ,EnumSMN::CO2_ZERO_REFERENCE_CALIB_REQUIR},
+        {GAS_TECH_CO2_NO_ADAPTER,EnumSMN::CO2_NO_ADAPTER},
+        {GAS_TECH_CO2_NO_SENSOR,EnumSMN::CO2_NO_SENSOR},
+        {GAS_TECH_CO2_STANDBY,EnumSMN::CO2_SENSOR_STANDBY_MODE},
+        {GAS_TECH_UNABLE_ZERO_WARMUP,EnumSMN::CO2_UNABLE_TO_ZERO_SENSOR_WARM},
+        {GAS_TECH_ZERO_IN_PROGRESS,EnumSMN::ZEROING_IN_PROGRESS},
+        {GAS_PHYS_AWRR_HIGH,EnumSMN::AWRR_HIGH},
+        {GAS_PHYS_AWRR_LOW,EnumSMN::AWRR_LOW},
+        {GAS_PHYS_EtCO2_HIGH,EnumSMN::ETCO2_HIGH},
+        {GAS_PHYS_EtCO2_LOW,EnumSMN::ETCO2_LOW},
+        {GAS_PHYS_FiCO2_HIGH,EnumSMN::FICO2_HIGH},
+        {GAS_PHYS_CO2_APNEA,EnumSMN::CO2_RESP_APNEA},
+
+        // BFA
+        {BFA_TECH_ELECTRODE_ALM,EnumSMN::BFA_ELECTRODE_ALARM},
+        {BFA_TECH_SQI_LOW,EnumSMN::BFA_SQI_LOW},
+        {BFA_TECH_IMPEDANCE_HIGH,EnumSMN::BFA_IMPEDANCE_HIGH},
+        {BFA_TECH_LINK_OFF,EnumSMN::BFA_LINK_OFF},
+        {BFA_TECH_ARTIFACT,EnumSMN::BFA_ARTIFACT},
+        {BFA_PHYS_BFI_HIGH,EnumSMN::BFA_BFI_HIGH},
+        {BFA_PHYS_BFI_LOW,EnumSMN::BFA_BFI_LOW}
     };
 
 }
@@ -1205,7 +1258,7 @@ void WAlarmsMgmt::acknowledgement()
 
 void WAlarmsMgmt::getalarmsBoard(int alarmCondition, const output alarmParam)
 {
-    if (isDemoActive.load() || currentDischarge)
+    if (isDemoActive.load() || currentDischarge || currentStandby)
     {
         return;
     }
@@ -1379,8 +1432,11 @@ void WAlarmsMgmt::getAlarmSettingData(RepAlarmSetting value)
         break;
 
     case PAUSE_INTERVAL_PERMANENT:
-        alarmPauseObject.alarmMsg = "Alarm Pause";
-        audioPauseObject.alarmMsg = "Audio Pause";
+        alarmPauseObject.alarmMsg =
+                    initialAlarmOff && value.pauseState() == PAUSE_STATE_ALARM
+                    ? "Alarm Off"
+                    : "Alarm Pause";
+        audioPauseObject.alarmMsg = "Audio Off";
         break;
 
     default:
@@ -1388,7 +1444,7 @@ void WAlarmsMgmt::getAlarmSettingData(RepAlarmSetting value)
     }
 
 
-    if (value.alarmPause () && (initialAlarmOff || (!currentDischarge && previousDischarge))) // clicked on or coming out from discharge
+    if (value.alarmPause () && (initialAlarmOff || (!currentDischarge && previousDischarge) || (!currentStandby && previousStandby))) // clicked on or coming out from discharge/standby
     {
         if (value.pauseState () == PAUSE_STATE_AUDIO)
         {
@@ -1410,37 +1466,13 @@ void WAlarmsMgmt::getAlarmSettingData(RepAlarmSetting value)
 
 
 
+    const bool stateChanged = alarmPause != desiredAlarm || audioPause != desiredAudio;
 
-    if (alarmPause == desiredAlarm && audioPause == desiredAudio)
-        return;
-
-    // get incomings...
     alarmPause = desiredAlarm;
     audioPause = desiredAudio;
 
-
-
-
-    if (alarmPause || audioPause)
-    {
-        // initial names
-        if (timedPause)
-        {
-            if (alarmPause)
-            {
-                alarmPauseObject.alarmMsg = QString("Alarm Pause  %1:%2")
-                        .arg(pauseInterval / 60)
-                        .arg(pauseInterval % 60, 2, 10, QLatin1Char('0'));
-            }
-            else
-            {
-                audioPauseObject.alarmMsg = QString("Audio Pause  %1:%2")
-                        .arg(pauseInterval / 60)
-                        .arg(pauseInterval % 60, 2, 10, QLatin1Char('0'));
-            }
-        }
-    }
-    else
+    // Preserve the existing cancellation behavior.
+    if (stateChanged && !alarmPause && !audioPause)
     {
         if (!initialAlarmOff && initialAlarmPausePeriod > 0)
         {
@@ -1448,7 +1480,41 @@ void WAlarmsMgmt::getAlarmSettingData(RepAlarmSetting value)
             initialAlarmPausePeriod = 0;
         }
     }
+
+    auto timedText = [](const QString& title, int seconds) -> QString
+    {
+        seconds = qMax(0, seconds);
+
+        return QString("%1  %2:%3")
+                .arg(title)
+                .arg(seconds / 60)
+                .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    };
+
+    // Refresh text on every settings message, including repeated settings.
+    // The initial pause always takes priority over the user pause interval.
+    if (!initialAlarmOff)
+    {
+        alarmPauseObject.alarmMsg =
+                timedText("Alarm Pause", initialAlarmPausePeriod);
+    }
+    else if (timedPause)
+    {
+        alarmPauseObject.alarmMsg =
+                timedText("Alarm Pause", pauseInterval);
+
+        audioPauseObject.alarmMsg =
+                timedText("Audio Pause", pauseInterval);
+    }
+    else
+    {
+        alarmPauseObject.alarmMsg = "Alarm Off";
+        audioPauseObject.alarmMsg = "Audio Off";
+    }
+
 }
+
+
 
 WAlarmsMgmt::updatedList WAlarmsMgmt::cleanList(QList<output> list)
 {
@@ -1767,6 +1833,42 @@ void WAlarmsMgmt::handleDischarge (bool DischargeStatus)
             previousDischarge = currentDischarge;
         });
     }
+}
+
+void WAlarmsMgmt::handleStandby(bool StandbyStatus)
+{
+    currentStandby = StandbyStatus;
+
+    if (currentStandby && !previousStandby)
+    {
+        QList<output> tempBoard;
+        for (int i = 0; i < ALARM_CONDITIONS_NUM_SIZE; ++i)
+            tempBoard.append(moduleAlarm::nullOutput);
+
+        alarmsBoard = tempBoard;
+
+        currentList_Phys1.clear();
+        currentList_Phys.clear();
+        currentList_MSG.clear();
+        currentList_Tech.clear();
+
+        timedPause = false;
+        alarmPause = false;
+        audioPause = false;
+    }
+    else if (!currentStandby && previousStandby)
+    {
+        RepAlarmSetting standbyRep = dischargeRep;
+        standbyRep.setAlarmPause(true);
+        standbyRep.setPauseState(PAUSE_STATE_ALARM);
+
+        initialAlarmOff = false;
+        initialAlarmPausePeriod = 2 * 60;
+
+        getAlarmSettingData(standbyRep);
+    }
+
+    previousStandby = currentStandby;
 }
 
 void WAlarmsMgmt::markNewAlarms(QList<output>& currentList, const QList<output>& oldList)

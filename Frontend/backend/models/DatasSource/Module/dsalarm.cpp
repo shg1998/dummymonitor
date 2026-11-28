@@ -412,6 +412,16 @@ int DSAlarm::getEcgLevel(int key)
     }
 }
 
+void DSAlarm::setEcgStLimit(int key, float high, float low)
+{
+    QMap<int, float> lastHigh = m_alarmEcgSetting.stLimitHigh();
+    QMap<int, float> lastLow  = m_alarmEcgSetting.stLimitLow();
+    lastHigh[key] = high;
+    lastLow[key]  = low;
+    m_alarmEcgSetting.setStLimitHigh(lastHigh);
+    m_alarmEcgSetting.setStLimitLow(lastLow);
+}
+
 void DSAlarm::setSpo2Level(int key, int value)
 {
     QMap<int, int> lastValue = m_alarmSpo2Setting.level();

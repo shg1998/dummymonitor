@@ -37,6 +37,7 @@ public slots:
     void getDemoStatus(bool status);
     void getAlarmSignals (RepNotifier value);
     void getDischargeStatus (bool value);
+    void getStandbyStatus (bool value);
 
 
 
@@ -70,6 +71,7 @@ Q_SIGNALS:
     void setAlarmSignals (RepNotifier value);
     void setAlarmSettingData (RepAlarmSetting value);
     void setDischargeStatus (bool value);
+    void setStandbyStatus (bool value);
 };
 
 

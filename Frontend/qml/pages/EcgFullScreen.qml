@@ -29,6 +29,9 @@ QGridLayout {
         Layout.rowSpan: 85
         Layout.columnSpan: 74
         color: "transparent"
+        QSignalClickArea {
+            page: Enumerations.PAGE_ECG_FULLSCREEN
+        }
     }
 
     BodyLayout {
@@ -60,6 +63,7 @@ QGridLayout {
                 Layout.columnSpan: 16
 
                 QEcgItem {
+                    id: ecgItem
                  enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
                     minimumPixelSize: 90
                 //    lablePixelSize: minimumPixelSize * 0.17
@@ -78,6 +82,8 @@ QGridLayout {
                 Layout.columnSpan: 16
                 QEcgArrt {
                     id: arr
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
                   //  visible: !ecgItem.bigMode
                     width:parent.width
@@ -99,6 +105,8 @@ QGridLayout {
            //     visible: (dsEcg.ecgSetting.wire === Enumerations.ECG_WIRE_3 ? false : true) && dsEcg.ecgSetting.stAnalyze
                 QSTItem {
                     id: stView
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     width: parent.width
                     height: parent.height
                     enabled: root.enabled
@@ -123,7 +131,8 @@ QGridLayout {
 
                 QSpo2Item {
                    enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
-
+                   label.font.pixelSize: ecgItem.label.font.pixelSize
+                   label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 90
 //                    lablePixelSize: minimumPixelSize * 0.20
 //                    lableWidth: width * 0.30
@@ -149,7 +158,8 @@ QGridLayout {
                 QRespItem {
 
                        enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
-
+                       label.font.pixelSize: ecgItem.label.font.pixelSize
+                       label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 90
 //                    lablePixelSize: minimumPixelSize * 0.14
 //                    lableWidth: width * 0.30
@@ -174,7 +184,8 @@ QGridLayout {
                 QGasItem {
 
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
-
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 90
 //                    lablePixelSize: minimumPixelSize * 0.14
 //                    lableWidth: width * 0.30
@@ -199,8 +210,15 @@ QGridLayout {
                     id: ibpItem1
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
                     ibpchannel:Enumerations.IBP_CHANNEL_1
+                    ppvHorizontalOffset: 6
+                    ppvFontScale: 1.15
                     property int index: 3
                     minimumPixelSize: 50
+                    compactMeanAlarmRange: true
+                    fitPressureLayout: true
+                    pressureLabelBaseFontSize: ecgItem.label.font.pixelSize
+                    fixedPressureLabelWidth: true
+                    label.textScale: ecgItem.label.textScale
                   //  lableheight: parent.height * 0.20
                   //  lablePixelSize: minimumPixelSize * 0.23
                   //  alarmBottomMargin: 5
@@ -224,8 +242,15 @@ QGridLayout {
                     id: ibpItem2
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
                     ibpchannel:Enumerations.IBP_CHANNEL_2
+                    ppvHorizontalOffset: 6
+                    ppvFontScale: 1.15
                     property int index: 3
                     minimumPixelSize: 50
+                    compactMeanAlarmRange: true
+                    fitPressureLayout: true
+                    pressureLabelBaseFontSize: ecgItem.label.font.pixelSize
+                    fixedPressureLabelWidth: true
+                    label.textScale: ecgItem.label.textScale
                  //   lableheight: parent.height * 0.20
                  //   lablePixelSize: minimumPixelSize * 0.23
                  //   alarmBottomMargin: 5
@@ -273,7 +298,9 @@ QGridLayout {
                 QNibpItem {
                     enabled: QDeviceProperty.currentPage === Enumerations.PAGE_ECG_FULLSCREEN
                     property int index: 0
-                    lableWidth: width * 0.20
+                    lableWidth: width * 0.27
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 25
                     lableheight: parent.height * 0.20
                     lablePixelSize: minimumPixelSize * 0.20
@@ -293,6 +320,8 @@ QGridLayout {
                     lableWidth: parent.width * 0.20
                     lableheight: parent.height * 0.20
                     lablePixelSize: minimumPixelSize * 0.48
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 35
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.TEMP_COLOR)
@@ -312,6 +341,8 @@ QGridLayout {
                     lableWidth: parent.width * 0.20
                     lableheight: parent.height * 0.20
                     lablePixelSize: minimumPixelSize * 0.38
+                    label.font.pixelSize: ecgItem.label.font.pixelSize
+                    label.textScale: ecgItem.label.textScale
                     minimumPixelSize: 50
                     onLongPressedChanged: parent.setBorderColor(
                                               longPressed, QConst.TEMP_COLOR)

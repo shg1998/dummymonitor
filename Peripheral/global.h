@@ -71,6 +71,7 @@ class RepPriph : public RepPrph
         setCpuTime (DONT_CARE);
         setShutDown(DONT_CARE);
         setReboot  (DONT_CARE);
+        setLowBattery(DONT_CARE);
     }
 };
 

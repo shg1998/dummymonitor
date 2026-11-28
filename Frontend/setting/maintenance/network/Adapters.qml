@@ -34,8 +34,8 @@ Item {
                     portTCP = 51
 
                 if(ip.trim() === ""){
-                    ip = "192.168.11.102";
-                    ipCentral = "192.168.11.200";
+                    ip = "192.168.1.102";
+                    ipCentral = "192.168.1.200";
                 }
 
                 let ipParts = ip.split(".")
@@ -378,10 +378,10 @@ Item {
                             }
 
                             Rectangle {
-                                width: 18; height: 18; radius: 9
+                                id: statusDot; width: 18; height: 18; radius: 9
                                 color: modelData.connected ? Colors.success : Colors.danger
                                 SequentialAnimation on opacity {
-                                    running: true; loops: Animation.Infinite
+                                    running: statusDot.visible; loops: Animation.Infinite
                                     NumberAnimation {
                                         from: modelData.connected ? 0.7 : 0.5;
                                         to: 1.0;

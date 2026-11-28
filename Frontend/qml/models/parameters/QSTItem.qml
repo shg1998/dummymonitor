@@ -20,6 +20,7 @@ Item {
 
     property int minimumPixelSize: 100
     property int lablePixelSize: minimumPixelSize * 0.145
+    property alias label: param_name
 
     Component.onCompleted: {
         root.setting = EcgSetting

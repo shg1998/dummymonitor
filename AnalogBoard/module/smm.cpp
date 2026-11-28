@@ -1,7 +1,7 @@
 #include "smm.h"
 #include "SharedClock.h"
 //smm -> 2040
-
+#include <QDateTime>
 
 
 SMM::SMM(QObject *parent) : QObject(parent)
@@ -250,7 +250,7 @@ void SMM::ECGSetting(RepEcgSetting value)
     qDebug()<<"calib:\t\t"<<value.calib ();
     qDebug()<<"smartLead:\t"<<value.smartLead ();
     qDebug()<<"stAnalyze:\t"<<value.stAnalyze ();
-    qDebug()<<"stShift: \t"<<value.stShift ();
+    qDebug()<<"jShift:  \t"<<value.jShift ();
     qDebug()<<"isoShift:\t"<<value.isoShift ();
 
     if(value.timestamp() <= 0) return;
@@ -448,85 +448,85 @@ void SMM::ECGSetting(RepEcgSetting value)
     }
 
 }
-
 void SMM::SPO2Setting(RepSpo2Setting value)
 {
-    if(value.timestamp() <= 0) return;
-    qDebug() <<"fastMode: "<< value.fastMode();
-    qDebug() <<"fastMode: "<< spo2config.FASTMODE;
-    bool isChange = false;
-
-    Code2_step=0;
-    HostToMasimo_CheckSum=0;
-    HostToSmmMasimo_CheckSum =0;
-    HostToMasimo_Value1 = 0;
-    HostToMasimo_Value2 = 0;
-
-    if(spo2config.AVERAGETIME != value.averageTime()){
-        spo2config.AVERAGETIME = value.averageTime();
-        HostToMasimo_Command = HOSTTOMASIMO_COMMAND_AVERAGETIME;
-        HostToMasimo_Value1 = spo2config.AVERAGETIME;
-        HostToMasimo_Value2 = 0;
-        isChange = true;
+    if (value.timestamp() <= 0) {
+        return;
     }
 
-    if(spo2config.SENSIVITYMODE != value.sensivityMode() || spo2config.FASTMODE != value.fastMode()){
-        qDebug()<<"sensivityMode: "<<value.sensivityMode();
-        qDebug()<<"fastMode: "<<value.fastMode();
-        isChange = true;
+    if (spo2config.AVERAGETIME != value.averageTime()) {
+        spo2config.AVERAGETIME = value.averageTime();
+
+        enqueueMasimoCommand(
+            HOSTTOMASIMO_COMMAND_AVERAGETIME,
+            std::array<quint8, 6>{{
+                static_cast<quint8>(spo2config.AVERAGETIME),
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0x00
+            }});
+    }
+
+    if (spo2config.SENSIVITYMODE != value.sensivityMode() ||
+        spo2config.FASTMODE != value.fastMode()) {
 
         spo2config.SENSIVITYMODE = value.sensivityMode();
         spo2config.FASTMODE = value.fastMode();
-        HostToMasimo_Command = HOSTTOMASIMO_COMMAND_ALGORITMMODE;
-        HostToMasimo_Value1 = 0;
-        HostToMasimo_Value2 = 0;
 
-        if(spo2config.FASTMODE == SPO2_ALGORITHM_FAST_OFF ){
+        quint8 algorithmMode = 0;
 
+        if (spo2config.FASTMODE == SPO2_ALGORITHM_FAST_OFF) {
             switch (spo2config.SENSIVITYMODE) {
             case SPO2_SENSIVITYMODE_MAXIMUM:
-                HostToMasimo_Value2 = 0;
-                break;
-            case SPO2_SENSIVITYMODE_NORMAL:
-                HostToMasimo_Value2 = 1;
-                break;
-            case SPO2_SENSIVITYMODE_APOD:
-                HostToMasimo_Value2 = 4;//5
+                algorithmMode = 0;
                 break;
 
+            case SPO2_SENSIVITYMODE_NORMAL:
+                algorithmMode = 1;
+                break;
+
+            case SPO2_SENSIVITYMODE_APOD:
+                algorithmMode = 4;
+                break;
+
+            default:
+                algorithmMode = 0;
+                break;
             }
-        }else if (spo2config.FASTMODE == SPO2_ALGORITHM_FAST_ON) {
-
+        } else if (spo2config.FASTMODE == SPO2_ALGORITHM_FAST_ON) {
             switch (spo2config.SENSIVITYMODE) {
             case SPO2_SENSIVITYMODE_MAXIMUM:
-                HostToMasimo_Value2 = 2;
-                break;
-            case SPO2_SENSIVITYMODE_NORMAL:
-                HostToMasimo_Value2 = 3;
-                break;
-            case SPO2_SENSIVITYMODE_APOD:
-                HostToMasimo_Value2 = 7;//6
+                algorithmMode = 2;
                 break;
 
+            case SPO2_SENSIVITYMODE_NORMAL:
+                algorithmMode = 3;
+                break;
+
+            case SPO2_SENSIVITYMODE_APOD:
+                algorithmMode = 7;
+                break;
+
+            default:
+                algorithmMode = 2;
+                break;
             }
         }
 
-        HostToSmm_CheckSum=0;
-        Code1_step=0;
-        Masimostep=0;
-
+        enqueueMasimoCommand(
+            HOSTTOMASIMO_COMMAND_ALGORITMMODE,
+            std::array<quint8, 6>{{
+                0x00,
+                algorithmMode,
+                0x00,
+                0x00,
+                0x00,
+                0x00
+            }});
     }
-
-
-    if (isChange) {
-        _spo2Changed = true;
-        if (!_spo2Timer.isActive()) {
-            _spo2Timer.start(50);  // تأخیر جداگانه برای SPO2
-        }
-    }
-
 }
-
 void SMM::RESPSetting(RepRespSetting value)
 {
     qDebug()<<"RepRespSetting: "<<value.gain ();
@@ -729,147 +729,207 @@ void SMM::CmdSendSequencer()
     }
     return;
 }
-
 void SMM::CmdSendSPO2Sequencer()
 {
+    const auto sendByte = [this](quint8 value) {
+        const QByteArray data(
+            1,
+            static_cast<char>(value));
 
-    switch (Code2_step)
-    {
-    case 0://AA
-        SmmStartCmd = QByteArray::fromHex((QString::number(170,16)).toLatin1());//header
-        //  qDebug() <<"heder: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
+        writeData(data);
+    };
 
+    const auto scheduleNextByte = [this]() {
         ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+        QTimer::singleShot(
+            10,
+            this,
+            SLOT(CmdSendSPO2Sequencer()));
+    };
+
+    switch (Code2_step) {
+    case 0:
+        // AA
+        sendByte(0xAA);
+        scheduleNextByte();
         break;
-    case 1://55
-        SmmStartCmd = QByteArray::fromHex((QString::number(85,16)).toLatin1());//header
-        //  qDebug() <<"heder: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 1:
+        // 55
+        sendByte(0x55);
+        scheduleNextByte();
         break;
-    case 2://Length
-        SmmStartCmd = QByteArray::fromHex((QString::number(11,16)).toLatin1());//Length
-        //  qDebug() <<"len: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToSmmMasimo_CheckSum+=11;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 2:
+        // SMM payload length
+        sendByte(0x0B);
+        HostToSmmMasimo_CheckSum += 0x0B;
+        scheduleNextByte();
         break;
-    case 3://smm Code
-        SmmStartCmd = QByteArray::fromHex((QString::number(2,16)).toLatin1());//smm Code
-        // qDebug() <<"code: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToSmmMasimo_CheckSum+=2;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 3:
+        // SMM command code
+        sendByte(0x02);
+        HostToSmmMasimo_CheckSum += 0x02;
+        scheduleNextByte();
         break;
-    case 4://Spo2 header =>
-        SmmStartCmd = QByteArray::fromHex((QString::number(2,16)).toLatin1());//Spo2 header
-        //  qDebug() <<"heder: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToSmmMasimo_CheckSum+=2;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 4:
+        // SpO2 configuration header
+        sendByte(0x02);
+        HostToSmmMasimo_CheckSum += 0x02;
+        scheduleNextByte();
         break;
-    case 5://D1
-        SmmStartCmd = QByteArray::fromHex((QString::number(HostToMasimo_Command,16)).toLatin1());//Spo2 Command
-        // qDebug() <<"code: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToMasimo_CheckSum+=HostToMasimo_Command;
-        HostToSmmMasimo_CheckSum+=HostToMasimo_Command;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 5:
+        // Masimo command
+        sendByte(HostToMasimo_Command);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Command;
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Command;
+
+        scheduleNextByte();
         break;
-    case 6://D2
-        SmmStartCmd = QByteArray::fromHex((QString::number(HostToMasimo_Value1,16)).toLatin1());
-        //  qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToMasimo_CheckSum+=HostToMasimo_Value1;
-        HostToSmmMasimo_CheckSum+=HostToMasimo_Value1;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
+
+    case 6:
+        // Masimo data 0
+        sendByte(HostToMasimo_Data[0]);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[0];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[0];
+
+        scheduleNextByte();
         break;
+
     case 7:
-        SmmStartCmd = QByteArray::fromHex((QString::number(HostToMasimo_Value2,16)).toLatin1());
-        // qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToMasimo_CheckSum+=HostToMasimo_Value2;
-        HostToSmmMasimo_CheckSum+=HostToMasimo_Value2;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 8:
-        SmmStartCmd = QByteArray::fromHex((QString::number(0,16)).toLatin1());
-        //  qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        // HostToMasimo_CheckSum+=0;
-        HostToSmmMasimo_CheckSum+=0;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 9:
-        SmmStartCmd = QByteArray::fromHex((QString::number(0,16)).toLatin1());//header
-        //  qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        // HostToMasimo_CheckSum+=0;
-        HostToSmmMasimo_CheckSum+=0;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 10:
-        SmmStartCmd = QByteArray::fromHex((QString::number(0,16)).toLatin1());//header
-        //  qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        // HostToMasimo_CheckSum+=0;
-        HostToSmmMasimo_CheckSum+=0;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 11:
-        SmmStartCmd = QByteArray::fromHex((QString::number(0,16)).toLatin1());//header
-        // qDebug() <<"D2: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        // HostToMasimo_CheckSum+=0;
-        HostToSmmMasimo_CheckSum+=0;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 12:// CheckSum  masimo
-        SmmStartCmd = QByteArray::fromHex((QString::number(HostToMasimo_CheckSum,16)).toLatin1());
-        // qDebug() <<"spo2_CheckSum: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToSmmMasimo_CheckSum+=HostToMasimo_CheckSum;
-        HostToMasimo_CheckSum = 0;
-        HostToMasimo_Value1 = 0;
-        HostToMasimo_Value2 = 0;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 13://EOM
-        SmmStartCmd = QByteArray::fromHex((QString::number(3,16)).toLatin1());//EOM
-        //  qDebug() <<"EOM: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        HostToSmmMasimo_CheckSum+=3;
-        ++Code2_step;
-        QTimer::singleShot(10, this, SLOT(CmdSendSPO2Sequencer()));
-        break;
-    case 14:
-        //   qDebug() <<"HostToSmm_CheckSum: "<<SmmStartCmd;
-        SmmStartCmd = QByteArray::fromHex((QString::number(HostToSmmMasimo_CheckSum,16)).toLatin1());
-        //   qDebug() <<"HostToSmm_CheckSum: "<<SmmStartCmd;
-        writeData(SmmStartCmd);
-        Code2_step=0;
-        HostToSmmMasimo_CheckSum=0;
+        // Masimo data 1
+        sendByte(HostToMasimo_Data[1]);
 
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[1];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[1];
+
+        scheduleNextByte();
+        break;
+
+    case 8:
+        // Masimo data 2
+        sendByte(HostToMasimo_Data[2]);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[2];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[2];
+
+        scheduleNextByte();
+        break;
+
+    case 9:
+        // Masimo data 3
+        sendByte(HostToMasimo_Data[3]);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[3];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[3];
+
+        scheduleNextByte();
+        break;
+
+    case 10:
+        // Masimo data 4
+        sendByte(HostToMasimo_Data[4]);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[4];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[4];
+
+        scheduleNextByte();
+        break;
+
+    case 11:
+        // Masimo data 5
+        sendByte(HostToMasimo_Data[5]);
+
+        HostToMasimo_CheckSum +=
+            HostToMasimo_Data[5];
+
+        HostToSmmMasimo_CheckSum +=
+            HostToMasimo_Data[5];
+
+        scheduleNextByte();
+        break;
+
+    case 12: {
+        // Masimo checksum
+        const quint8 masimoChecksum =
+            static_cast<quint8>(
+                HostToMasimo_CheckSum & 0xFF);
+
+        sendByte(masimoChecksum);
+
+        HostToSmmMasimo_CheckSum +=
+            masimoChecksum;
+
+        scheduleNextByte();
+        break;
+    }
+
+    case 13:
+        // ETX
+        sendByte(0x03);
+        HostToSmmMasimo_CheckSum += 0x03;
+        scheduleNextByte();
+        break;
+
+    case 14: {
+        // SMM checksum
+        const quint8 smmChecksum =
+            static_cast<quint8>(
+                HostToSmmMasimo_CheckSum & 0xFF);
+
+        sendByte(smmChecksum);
+
+        Code2_step = 0;
+        HostToMasimo_CheckSum = 0;
+        HostToSmmMasimo_CheckSum = 0;
+
+        _masimoCommandInProgress = false;
         isCommandRunning = false;
+
         emit commandFinished();
+
+        startNextMasimoCommand();
+        break;
+    }
+
+    default:
+        Code2_step = 0;
+        HostToMasimo_CheckSum = 0;
+        HostToSmmMasimo_CheckSum = 0;
+
+        _masimoCommandInProgress = false;
+        isCommandRunning = false;
+
+        emit commandFinished();
+
+        startNextMasimoCommand();
         break;
     }
 }
-
 float SMM::masimoRound_10(quint16 Input, quint16 Limit, quint16 Divide, quint8 DigitPoint)
 {
     float  data1;
@@ -1542,7 +1602,7 @@ void SMM::dataAnalyst()
                 RainbowPacket.append(SmmPacket.dequeue());
 
             // Process packets when buffer exceeds threshold
-            while (RainbowPacket.length() > 255) {
+            while (RainbowPacket.length() >=14) {
                 // Search for packet header (0x02)
                 for (int i = 0; i < 1000 && RainbowPacket.length() >= 14; ++i) {
                     if (RainbowPacket.dequeue() != 0x02)
@@ -1894,156 +1954,157 @@ void SMM::dataAnalyst()
 
 
 }
-RepSpO2Result SMM::deCodeSpo2Signal(quint8 w1,quint8 w2)
+
+RepSpO2Result SMM::deCodeSpo2Signal(
+    quint8 w1,
+    quint8 w2,
+    bool beat)
 {
+    Q_UNUSED(w2);
 
+    QVector<quint8> PlethData;
 
-
-    QVector<quint8>  PlethData;
-
-
-    quint8 u1=0;
-    quint8 SigData;
+    quint8 u1 = 0;
+    quint8 SigData = 0;
 
     u1 = 127 - static_cast<qint8>(w1);
 
-    //qDebug()<<u1;
-    //qDebug()<<w2;
-    // SpO2 Beat Detect
-    if((w1 & 0x01)==0x01)    // MSX
-    {
-        // SSpo2SoftPro.RT[Modul_Num].IsBeat^=True;
-    }
-
-    if(u1 > 253)
+    if (u1 > 253)
     {
         u1 = 253;
     }
-    else if(u1 < 1)
+    else if (u1 < 1)
     {
         u1 = 1;
     }
 
-    switch (PLETHSignalAverage++) {
+    switch (PLETHSignalAverage++)
+    {
     case 0:
-        SigData = (((SPO2SignalBack*5)+(u1*3))>>3);
-        if(SigData > 253)
+        SigData = (((SPO2SignalBack * 5) + (u1 * 3)) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
         PlethData.append(u1);
-
         break;
+
     case 1:
-        SigData = (((SPO2SignalBack*3)+(u1*5))>>3);
-        if(SigData > 253)
+        SigData = (((SPO2SignalBack * 3) + (u1 * 5)) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
-
-
         break;
+
     case 2:
-        SigData = (((SPO2SignalBack*6)+(u1*2))>>3);
-        if(SigData > 253)
+        SigData = (((SPO2SignalBack * 6) + (u1 * 2)) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
 
-        SigData = ((SPO2SignalBack+(u1*7))>>3);
-        if(SigData > 253)
+        SigData = ((SPO2SignalBack + (u1 * 7)) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
-
-
         break;
+
     case 3:
-        SigData = ((SPO2SignalBack+u1)>>1);
-        if(SigData > 253)
+        SigData = ((SPO2SignalBack + u1) >> 1);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
-        PlethData.append(SigData);
 
+        PlethData.append(SigData);
         break;
+
     case 4:
-        SigData = (((SPO2SignalBack*7)+u1)>>3);
-        if(SigData > 253)
+        SigData = (((SPO2SignalBack * 7) + u1) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
 
-        SigData = (((SPO2SignalBack*2)+(u1*6))>>3);
-        if(SigData > 253)
+        SigData = (((SPO2SignalBack * 2) + (u1 * 6)) >> 3);
+
+        if (SigData > 253)
         {
             SigData = 253;
         }
-        else if(SigData < 1)
+        else if (SigData < 1)
         {
             SigData = 1;
         }
+
         PlethData.append(SigData);
 
-        PLETHSignalAverage=0;
+        PLETHSignalAverage = 0;
         break;
-    default:
-        PLETHSignalAverage=0;
 
+    default:
+        PLETHSignalAverage = 0;
+        break;
     }
+
     SPO2SignalBack = u1;
 
-    if(timestampCounter>= 1000){
-        timestampCounter=0;
+    if (timestampCounter >= 1000)
+    {
+        timestampCounter = 0;
     }
 
     RepSpO2Result mySpO2Signal;
+
     mySpO2Signal.setSignalData(PlethData);
-    mySpO2Signal.setTimestamp (nextSpo2Timestamp(PlethData.size()));
+    mySpO2Signal.setTimestamp(
+        nextSpo2Timestamp(PlethData.size()));
     mySpO2Signal.setCounter(timestampCounter);
-
-
-    //qDebug()<<mySpO2Signal.signalData ();
-    // qDebug()<<mySpO2Signal.timestamp ();
-    //    file.append(PlethData);
-    //     contfile++;
-    //     if(contfile == 200){
-    //          qDebug() << " *********************************************************";
-    //         writetoFile(file);
-    //         exit(0);
-    //     }
+    mySpO2Signal.setBeat(beat);
 
     return mySpO2Signal;
-
 }
 
 quint8 SMM::checkSUM(uint8_t len,SMM_CODE code)
@@ -2364,25 +2425,339 @@ void SMM::writeRawRainbow(const RepRainbow &data)
 
 void SMM::processRainbowData(bool emitWaveform)
 {
-    Q_EMIT sendOutRAINBOWData(myRainbow);
+    static int lastWaveformMode = -1;
+    static int lastWaveform01 = -1;
+    static int lastWaveform23 = -1;
+    static int lastWaveform45 = -1;
 
-    if (emitWaveform && !myRainbow.signalData().empty()) {
-        Q_EMIT sendOutSpo2SignalData(deCodeSpo2Signal(myRainbow.signalData().at(0),
-                                                      myRainbow.signalData().at(1)));
+    static bool lastBeatLevel = false;
+    static qint64 lastBeatTimestamp = 0;
+
+    const int waveformMode = myRainbow.waveformMode();
+    const int waveform01 = myRainbow.waveform01();
+    const int waveform23 = myRainbow.waveform23();
+    const int waveform45 = myRainbow.waveform45();
+
+    if (waveformMode != lastWaveformMode ||
+        waveform01 != lastWaveform01 ||
+        waveform23 != lastWaveform23 ||
+        waveform45 != lastWaveform45)
+    {
+//        qInfo().noquote()
+//            << "[MASIMO][WAVEFORM_CONFIG]"
+//            << "mode=0x" +
+//                   QString::number(waveformMode, 16)
+//                       .rightJustified(2, '0')
+//                       .toUpper()
+//            << "waveform01=0x" +
+//                   QString::number(waveform01, 16)
+//                       .rightJustified(4, '0')
+//                       .toUpper()
+//            << "waveform23=0x" +
+//                   QString::number(waveform23, 16)
+//                       .rightJustified(4, '0')
+//                       .toUpper()
+//            << "waveform45=0x" +
+//                   QString::number(waveform45, 16)
+//                       .rightJustified(4, '0')
+//                       .toUpper();
+
+        lastWaveformMode = waveformMode;
+        lastWaveform01 = waveform01;
+        lastWaveform23 = waveform23;
+        lastWaveform45 = waveform45;
     }
 
-    myRainbow.setSpo2(masimoRound_10(paramSpo2.spo2, 100, 10, 1));
-    myRainbow.setPr  (masimoRound_10(paramSpo2.pr,   240, 1,  0));
-    myRainbow.setPi  (masimoRound_10(paramSpo2.pi,   20, 1000, 3));
-    myRainbow.setPvi (masimoRound_10(paramSpo2.pvi,  100, 10, 1));
+//    if (!_masimoWaveformConfigRequested &&
+//        waveform01 == 0x1830 &&
+//        (waveform23 == 0x4000 ||
+//         waveform23 == 0x4006))
+//    {
+//        _masimoWaveformConfigRequested = true;
+
+//        if (waveform23 != 0x4006)
+//        {
+//            enqueueMasimoCommand(
+//                HOSTTOMASIMO_COMMAND_DIGITAL_WAWEFORM_CONFIGURATION,
+//                std::array<quint8, 6>{{
+//                    0x18,
+//                    0x30,
+//                    0x40,
+//                    0x06,
+//                    0x00,
+//                    0x00
+//                }});
+//        }
+//    }
+    if (!_masimoWaveformConfigRequested &&
+        waveform01 == 0x1830) {
+
+        _masimoWaveformConfigRequested = true;
+
+        if (waveform23 != 0x0000 ||
+            waveform45 != 0x0000) {
+
+            enqueueMasimoCommand(
+                HOSTTOMASIMO_COMMAND_DIGITAL_WAWEFORM_CONFIGURATION,
+                std::array<quint8, 6>{{
+                    0x18, // RawIR, 8-bit, Continuous Autoscaled
+                    0x30, // Normal Beep
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x00
+                }});
+        }
+    }
+
+    Q_EMIT sendOutRAINBOWData(myRainbow);
+
+    const QVector<quint8> signalData =
+        myRainbow.signalData();
+
+//    if (emitWaveform && signalData.size() >= 2)
+//    {
+//        bool beatRisingEdge = false;
+
+//        if (signalData.size() >= 3)
+//        {
+//            const quint8 beatRaw =
+//                signalData.at(2);
+
+//            const bool beatLevel =
+//                beatRaw != 0x00;
+
+//            beatRisingEdge =
+//                beatLevel && !lastBeatLevel;
+
+//            if (beatRisingEdge)
+//            {
+//                const qint64 now =
+//                    QDateTime::currentMSecsSinceEpoch();
+
+//                const qint64 interval =
+//                    lastBeatTimestamp > 0
+//                        ? now - lastBeatTimestamp
+//                        : 0;
+
+//                QByteArray rawSignal;
+//                rawSignal.reserve(signalData.size());
+
+//                for (quint8 value : signalData)
+//                {
+//                    rawSignal.append(
+//                        static_cast<char>(value));
+//                }
+
+//                qInfo().noquote()
+//                    << "[MASIMO][BEAT_RISE]"
+//                    << "value=0x" +
+//                           QString::number(beatRaw, 16)
+//                               .rightJustified(2, '0')
+//                               .toUpper()
+//                    << "intervalMs=" << interval
+//                    << "signal=" +
+//                           rawSignal.toHex(' ').toUpper();
+
+//                lastBeatTimestamp = now;
+//            }
+
+//            lastBeatLevel = beatLevel;
+//        }
+//        else
+//        {
+//            lastBeatLevel = false;
+//        }
+
+//        Q_EMIT sendOutSpo2SignalData(
+//            deCodeSpo2Signal(
+//                signalData.at(0),
+//                signalData.at(1),
+//                beatRisingEdge));
+//    }
+//    else
+//    {
+//        lastBeatLevel = false;
+//    }
+
+    if (emitWaveform &&
+        myRainbow.signalData().size() >= 2) {
+
+        // WC0 = 0x18:
+        // signalData[0] = 8-bit RawIR
+        //
+        // WC1 = 0x30:
+        // signalData[1] = normal Beep
+        const quint8 beepRaw =
+            myRainbow.signalData().at(1);
+
+        // According to the Masimo document:
+        // negative = no tone
+        // positive = generate tone
+        // zero     = reserved
+        const qint8 beepValue =
+            static_cast<qint8>(beepRaw);
+
+        const bool beatLevel =
+            beepValue > 0;
+
+        const bool beatRisingEdge =
+            beatLevel && !lastBeatLevel;
+
+        RepSpO2Result spo2Signal =
+            deCodeSpo2Signal(
+                myRainbow.signalData().at(0),
+                myRainbow.signalData().at(1));
+
+        spo2Signal.setBeat(beatRisingEdge);
+
+        if (beatRisingEdge) {
+            const qint64 now =
+                QDateTime::currentMSecsSinceEpoch();
+
+            const qint64 interval =
+                lastBeatTimestamp > 0
+                    ? now - lastBeatTimestamp
+                    : 0;
+
+            QByteArray rawSignal;
+            rawSignal.reserve(
+                myRainbow.signalData().size());
+
+            for (quint8 value :
+                 myRainbow.signalData()) {
+
+                rawSignal.append(
+                    static_cast<char>(value));
+            }
+
+//            qInfo().noquote()
+//                << "[MASIMO][BEAT_RISE]"
+//                << "beepRaw=0x" +
+//                       QString::number(beepRaw, 16)
+//                           .rightJustified(2, '0')
+//                           .toUpper()
+//                << "beepValue=" << beepValue
+//                << "intervalMs=" << interval
+//                << "signal=" +
+//                       rawSignal.toHex(' ').toUpper()
+//                << "pr=" << myRainbow.pr()
+//                << "spo2=" << myRainbow.spo2();
+
+            lastBeatTimestamp = now;
+        }
+
+        lastBeatLevel = beatLevel;
+
+        Q_EMIT sendOutSpo2SignalData(spo2Signal);
+
+    } else {
+        lastBeatLevel = false;
+    }
+
+
+
+
+    myRainbow.setSpo2(
+        masimoRound_10(
+            paramSpo2.spo2,
+            100,
+            10,
+            1));
+
+    myRainbow.setPr(
+        masimoRound_10(
+            paramSpo2.pr,
+            240,
+            1,
+            0));
+
+    myRainbow.setPi(
+        masimoRound_10(
+            paramSpo2.pi,
+            20,
+            1000,
+            3));
+
+    myRainbow.setPvi(
+        masimoRound_10(
+            paramSpo2.pvi,
+            100,
+            10,
+            1));
 
     RepSpO2ParamResult mySpo2Param;
-    mySpo2Param.setSpo2(myRainbow.spo2());
-    mySpo2Param.setPr(myRainbow.pr());
-    mySpo2Param.setPi(myRainbow.pi());
-    mySpo2Param.setPvi(myRainbow.pvi());
-    mySpo2Param.setSensorType(myRainbow.sensorType());
-    mySpo2Param.setSensorFailure(myRainbow.sensorFailure());
 
-    Q_EMIT sendOutSpo2ParamData(mySpo2Param);
+    mySpo2Param.setSpo2(
+        myRainbow.spo2());
+
+    mySpo2Param.setPr(
+        myRainbow.pr());
+
+    mySpo2Param.setPi(
+        myRainbow.pi());
+
+    mySpo2Param.setPvi(
+        myRainbow.pvi());
+
+    mySpo2Param.setSensorType(
+        myRainbow.sensorType());
+
+    mySpo2Param.setSensorFailure(
+        myRainbow.sensorFailure());
+
+    Q_EMIT sendOutSpo2ParamData(
+        mySpo2Param);
+}
+
+void SMM::enqueueMasimoCommand(
+    quint8 command,
+    const std::array<quint8, 6> &data)
+{
+    MasimoTxCommand item;
+    item.command = command;
+    item.data = data;
+
+    _masimoCommandQueue.enqueue(item);
+    startNextMasimoCommand();
+}
+
+void SMM::startNextMasimoCommand()
+{
+    if (_masimoCommandInProgress ||
+        _masimoCommandQueue.isEmpty()) {
+        return;
+    }
+
+    const MasimoTxCommand item =
+        _masimoCommandQueue.dequeue();
+
+    HostToMasimo_Command = item.command;
+    HostToMasimo_Data = item.data;
+
+    Code2_step = 0;
+    HostToMasimo_CheckSum = 0;
+    HostToSmmMasimo_CheckSum = 0;
+
+    _masimoCommandInProgress = true;
+    _spo2Changed = true;
+
+    QByteArray dataLog;
+    for (quint8 value : HostToMasimo_Data) {
+        dataLog.append(static_cast<char>(value));
+    }
+
+//    qInfo().noquote()
+//        << "[MASIMO][TX]"
+//        << "command=0x" +
+//               QString::number(
+//                   HostToMasimo_Command, 16)
+//                   .rightJustified(2, '0')
+//                   .toUpper()
+//        << "data=" +
+//               dataLog.toHex(' ').toUpper();
+
+    if (!_spo2Timer.isActive()) {
+        _spo2Timer.start(50);
+    }
 }

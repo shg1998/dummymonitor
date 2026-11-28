@@ -121,6 +121,7 @@ public Q_SLOTS:
     void getUINIBPListSetting        (RepNIBPListSetting    value);
     void getUILayout                 (RepLayout    value);
     void getUIVolume                 (RepVolume    value);
+    void getUIBrightness             (RepBrightness    value);
     void getUIFirewall               (RepFirewallSetting    value);
     void getUIWifi                   (RepWifiSetting    value);
 
@@ -141,11 +142,13 @@ public Q_SLOTS:
     /* slots for Network. receive for Network. */
    // void getNetworkDeviceData         (RepDeviceSetting  value);
     void getNetworkData               (RepNetworkResult  value);
+    void getNetworkRemoteCommand      (RepRemoteCommand  value);
 
     /* slots for CU. receive for CU. */
     void handleDeviceData         (QStringList clients);
     void getDeviceData  (RepDeviceSetting  value);
     void getDemo  (RepDeviceSetting  value);
+    void getStandby  (RepDeviceSetting  value);
 
     /* slots for Prph. receive for Prph. */
     void getPrph(RepPrph  value);
@@ -158,6 +161,8 @@ private Q_SLOTS:
     void writetoFileResp(const QVector<RESP_DATA_TYPE> &data);
     void writetoFileSpo2(const QVector<quint8> &data);
     void writetoFileIbp(const QVector<IBP_DATA_TYPE> &data);
+    void publishHeartBeat(qint64 timestamp, int source);
+
 
 private:
     //QTimer timer;
@@ -178,7 +183,7 @@ private:
     RepDeviceSetting _RepDeviceSetting;
 
     int contfile = 0;
-
+    qint64 m_heartBeatCounter {0};
 
 //    // DEMO fields
 //    TimedChannelBuffer<ECG_DATA_TYPE>   ecgBuffer_ch0   {"/root/demo_ecg_ch0.txt"};

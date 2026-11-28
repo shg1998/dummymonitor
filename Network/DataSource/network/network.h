@@ -8,6 +8,7 @@
 #include <QNetworkAccessManager>
 
 #include <QProcess>
+#include <atomic>
 
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
@@ -29,9 +30,14 @@ public:
     void getFirewallSetting(RepFirewallSetting value);
     void getWifiSetting(RepWifiSetting value);
     void getPatientSetting(RepPatientSetting value);
+    // settings that were already present when the connection to the backend was made (boot):
+    // starts the Central connection again when it was switched on before the shutdown
+    void restoreFromSettings(RepNetworkSetting value);
 
 Q_SIGNALS:
     void sendOutNetworkData(RepNetworkResult value);
+    // close the TCP links that were accepted before this time (ms since epoch)
+    void dropLinksBefore(qint64 ms);
 
 
 
@@ -41,6 +47,10 @@ public slots:
     void sendNetworkResult();
     void sendInterfacesOnly();
     void onDisconnectSocket();
+    void setCentralConnected(bool connected);
+    // the bed number / address changed : close the link of the old bed and identify with the new one
+    void reidentify();
+    void netplanFinished();
 
 private slots:
     QList<QMap<QString, QVariant>> getCurrentNetworkInterface();
@@ -53,6 +63,8 @@ private:
     // QList<QMap<QString, QVariant >> NetworkInterface;
     RepNetworkResult NetworkResult;
     QVariantList getSystemFirewallRules();
+    void enableFirewallIfNeeded();
+    void deleteFirewallRules(const QString &port);
     QString getServiceName(int port);
     CentralAdress _CentralAdress;
     void addWifiToNetplan(const QString &ssid, const QString &password, bool isHidden);
@@ -65,6 +77,18 @@ private:
     int convertNetmaskToPrefix(const QString &netmask);
     void applyNetplanWithYQ(const QString &interfaceName, const QString &ip, const QString &gateway, const QString &subnetMask, bool isDhcp);
     void setCentralAddressData(RepNetworkSetting ip);
+    bool hasLocalAddress(const QString &ip) const;
+    bool _netplanBusy = false;              // an address change is being applied
+    QString _netplanKey;                    // what is being applied
+    bool _netplanPending = false;           // a different request came in meanwhile
+    RepNetworkSetting _pendingSetting;
+    std::atomic<qint64> _addressAppliedMs{0};   // when netplan finished (the new address is active from then on)
+    bool _centralEnabled = false;   // the Central connection is switched on (kept while the interface is reconfigured)
+    bool _portsOpened = false;      // firewall ports of the Central are open
+    int _openedUdpPort = 0;         // the ports that are open now (the TCP port follows the bed number)
+    int _openedTcpPort = 0;
+    void syncFirewallPorts();       // opens the current ports, closes the old ones
+    void closeCentralPorts();
 };
 
 #endif // NETWORK_H

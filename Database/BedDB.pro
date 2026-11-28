@@ -8,7 +8,7 @@ CONFIG -= app_bundle
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -38,12 +38,15 @@ SOURCES += \
  graphicaltrends.cpp \
  main.cpp \
  patientlist.cpp \
+ rawecgexporter.cpp \
+ rawecgrecorder.cpp \
  remoteconnection/remoteclient/InSecure/ipctcpsocket.cpp \
  remoteconnection/remoteclient/Secure/ipcsslsocket.cpp \
  remoteconnection/remoteclient/remoteclients.cpp \
  tabulartrends.cpp \
  parameterlist.cpp \
- trendeventsignal.cpp
+ trendeventsignal.cpp \
+ usbstorage.cpp
 
 HEADERS += \
     TimeBuffer.h \
@@ -52,12 +55,15 @@ HEADERS += \
     graphicaltrends.h \
      parameterlist.h \
     patientlist.h \
+    rawecgexporter.h \
+    rawecgrecorder.h \
 remoteconnection/remoteclient/InSecure/ipctcpsocket.h \
 remoteconnection/remoteclient/Secure/ipcsslsocket.h \
 remoteconnection/remoteclient/remoteclients.h \
     db.h \
     tabulartrends.h \
-    trendeventsignal.h
+    trendeventsignal.h \
+    usbstorage.h
 
 
 INCLUDEPATH += "$$PWD/remoteconnection"

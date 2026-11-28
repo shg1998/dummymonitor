@@ -18,6 +18,13 @@ AbstractButton {
     property int iconTopMargin: 5
     property alias image: iconID
     property int iconSize: 42
+    // size of the icon: iconSize, unless a button sets its own (the acknowledge button, bound to the button's width,
+    // which is 0 until the button is laid out: a size of 0 must not reach sourceSize, an icon without sourceSize is
+    // loaded at the natural size of its SVG)
+    property int iconWidth: iconSize
+    property int iconHeight: iconSize
+    readonly property int _iconWidth: iconWidth > 0 ? iconWidth : iconSize
+    readonly property int _iconHeight: iconHeight > 0 ? iconHeight : iconSize
   //  onWidthChanged: iconSize = Math.round(width * 0.38)
 
 
@@ -29,61 +36,40 @@ AbstractButton {
     onPressed: {
         if (!checkable) {
             textID.color = Colors.dark
-            iconID.icon.color = Colors.dark
+            iconID.color = Colors.dark
         }
     }
     onReleased: {
         if (!checkable) {
             textID.color = iconColor
-            iconID.icon.color = iconColor
+            iconID.color = iconColor
         }
     }
     onCanceled: {
             if (!checkable) {
                 textID.color = iconColor
-                iconID.icon.color = iconColor
+                iconID.color = iconColor
             }
         }
-    Behavior on scale {
-        ScaleAnimator {
-            from: 0
-            to: 1
-            duration: 200
-            easing {
-                type: Easing.OutQuart
-                amplitude: 10
-                period: 3
-            }
-        }
-    }
     contentItem: Column {
         anchors.fill: parent
         spacing: 4
         anchors.margins: 2
         anchors.topMargin: iconTopMargin
         Layout.preferredWidth: parent.width
-        IconLabel {
+        // An IconImage with the size set up front, not an IconLabel: the label's own image was loaded with other sizes
+        // first (about 280 SVG renders of ~300 px for the 57 icons of the menu, 620 MB of image buffers copied and
+        // colorized, ~1 s of memcpy while the menu is built). Here sourceSize is set before the first load.
+        IconImage {
             id: iconID
-            display: AbstractButton.IconOnly
-            icon.name: parent.parent.icon.name
-            icon.color: parent.parent.checked ? Colors.dark : iconColor
+            name: root.icon.name
+            color: root.checked ? Colors.dark : root.iconColor
             scale: down ? 0.9 : 1
-            icon.width: root.iconSize
-            icon.height: root.iconSize
+            width: root._iconWidth
+            height: root._iconHeight
+            sourceSize: Qt.size(root._iconWidth, root._iconHeight)
           //  antialiasing: true
             anchors.horizontalCenter: parent.horizontalCenter
-            font.bold: false
-
-            Behavior on scale {
-                ScaleAnimator {
-                    duration: 100
-                }
-            }
-            Behavior on icon.color {
-                ColorAnimation {
-                    duration: 120
-                }
-            }
         }
 
         QText {
@@ -100,17 +86,6 @@ AbstractButton {
             wrapMode: Text.WordWrap
             font.capitalization: Font.Capitalize
             color: parent.parent.checked ? Colors.dark : iconColor
-
-            Behavior on scale {
-                ScaleAnimator {
-                    duration: 50
-                }
-            }
-            Behavior on color {
-                ColorAnimation {
-                    duration: 50
-                }
-            }
         }
     }
 

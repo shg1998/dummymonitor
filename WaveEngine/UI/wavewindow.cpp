@@ -3,10 +3,38 @@
 #include <QOpenGLContext>
 #include <QPainter>
 #include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+
+// the marker BedUI writes when it reveals its finished UI; keep in sync with Frontend/backend/models/startuptiming.h
+// (writeUiVisibleMarker)
+static QStringList uiVisibleMarkerPaths()
+{
+    QStringList paths;
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    if (!runtime.isEmpty())
+        paths << runtime + QStringLiteral("/bedui-ui-visible");
+    paths << QDir::tempPath() + QStringLiteral("/bedui-ui-visible");
+    return paths;
+}
 
 WaveWindow::WaveWindow()
 {
     m_startTimer.start();
+    m_startWallMs = QDateTime::currentMSecsSinceEpoch();
+}
+
+// only a marker written after this process started counts: one left from an earlier run, or from a BedUI that was
+// up long before a separate restart of this service, must not end the splash
+bool WaveWindow::uiMarkerPresent() const
+{
+    const QStringList paths = uiVisibleMarkerPaths();
+    for (const QString &path : paths) {
+        const QFileInfo info(path);
+        if (info.exists() && info.lastModified().toMSecsSinceEpoch() >= m_startWallMs)
+            return true;
+    }
+    return false;
 }
 
 void WaveWindow::startSignal()
@@ -129,24 +157,62 @@ void WaveWindow::getRespSignalSetting(RepRespSetting data)
 
 void WaveWindow::getIbp1SignalSetting(RepIbpSetting data)
 {
-    m_renderer.sweepCallbackIbp (data.sweep ());
+    const bool first = !m_hasIbp1SignalSetting;
+    const auto &old = m_ibp1SignalSetting;
 
-    m_renderer.labelCallbackIbp (data.label ());
+    if (first || old.sweep() != data.sweep())
+        m_renderer.sweepCallbackIbp(data.sweep());
 
-    m_renderer.rengeCallbackIbp(data.highScale (),data.lowScale ());
+    if (first || old.label() != data.label())
+        m_renderer.labelCallbackIbp(data.label());
 
-    m_renderer.isActiveCallbackIbp (data.isModuleActive ());
+    if (data.highScale() > data.lowScale()
+            && (first
+                || old.highScale() != data.highScale()
+                || old.lowScale() != data.lowScale())) {
+        m_renderer.rengeCallbackIbp(
+            data.highScale(), data.lowScale());
+    }
+
+    if (first || old.isModuleActive() != data.isModuleActive()) {
+        m_renderer.isActiveCallbackIbp(data.isModuleActive());
+    }
+
+    m_renderer.updateIbpScaleText(
+        1, data.unit(), data.highScale(), data.lowScale());
+
+    m_ibp1SignalSetting = data;
+    m_hasIbp1SignalSetting = true;
 }
 
 void WaveWindow::getIbp2SignalSetting(RepIbpSetting data)
 {
-    m_renderer.sweepCallbackIbp2 (data.sweep ());
+    const bool first = !m_hasIbp2SignalSetting;
+    const auto &old = m_ibp2SignalSetting;
 
-    m_renderer.labelCallbackIbp2 (data.label ());
+    if (first || old.sweep() != data.sweep())
+        m_renderer.sweepCallbackIbp2(data.sweep());
 
-    m_renderer.rengeCallbackIbp2(data.highScale (),data.lowScale ());
+    if (first || old.label() != data.label())
+        m_renderer.labelCallbackIbp2(data.label());
 
-    m_renderer.isActiveCallbackIbp2 (data.isModuleActive ());
+    if (data.highScale() > data.lowScale()
+            && (first
+                || old.highScale() != data.highScale()
+                || old.lowScale() != data.lowScale())) {
+        m_renderer.rengeCallbackIbp2(
+            data.highScale(), data.lowScale());
+    }
+
+    if (first || old.isModuleActive() != data.isModuleActive()) {
+        m_renderer.isActiveCallbackIbp2(data.isModuleActive());
+    }
+
+    m_renderer.updateIbpScaleText(
+        2, data.unit(), data.highScale(), data.lowScale());
+
+    m_ibp2SignalSetting = data;
+    m_hasIbp2SignalSetting = true;
 }
 
 void WaveWindow::getIbp3SignalSetting(RepIbpSetting data)
@@ -176,6 +242,18 @@ void WaveWindow::getGasSignalSetting(RepGasSetting data)
 void WaveWindow::getGasParamData(RepGasParamResult data)
 {
     m_renderer.sidestreamCallbackGas (data.isSidestream ());
+
+    // سیگنال CO2 فقط وقتی معتبره که:
+    //  - سنسور وصل باشه و فریم بفرسته (AB با واچ‌داگ تشخیص می‌ده: isConnected)
+    //  - سنسور در حالت Measurement باشه؛ در Self test/Sleep داده صفر/نامعتبره (داک §2.3، §3.10 بایت 0)
+    //  - آداپتور ایرلاین (Mainstream) یا لاین نمونه‌گیری (Sidestream) وصل باشه (داک §3.10 بیت NO_ADAPT)
+    const bool measuring =
+            (data.sensormoderegister() & 0x07) == EnumGAS::Measurement;
+
+    const bool noAdapter =
+            (data.adapterstatusregister() & (1 << EnumGAS::NO_ADAPT)) != 0;
+
+    m_renderer.setGasSignalValid(data.isConnected() && measuring && !noAdapter);
 }
 
 void WaveWindow::getEcgLeadOff(RepEcgParamResult data)
@@ -301,7 +379,7 @@ void WaveWindow::getLayout(const RepLayout &data)
         m_renderer.setLayout(data);
     }
 
-   
+
     if (!m_layoutReady
             && _Layout.chartWidth() > 0
             && _Layout.chartHeight() > 0
@@ -354,9 +432,20 @@ void WaveWindow::paintGL()
 
         const qint64 shownMs = nowMs - m_splashStartWallMs;
         const qint64 elapsed = m_startTimer.elapsed();
-        const bool settled = m_layoutReady && (elapsed - m_layoutReadyAtMs) >= SPLASH_SETTLE_MS;
 
-        if ((shownMs >= SPLASH_MIN_MS && settled) || elapsed >= LAYOUT_WAIT_TIMEOUT_MS) {
+        // BedUI reveals its finished UI (checked every 50 ms): see uiMarkerPresent(). The splash is on until then, it
+        // does not end with the layout any more: the layout arrives while BedUI is still hidden and its window is fully
+        // transparent, the splash is all the user should see.
+        if (!m_uiVisible && nowMs - m_lastMarkerCheckMs >= 50) {
+            m_lastMarkerCheckMs = nowMs;
+            if (uiMarkerPresent()) {
+                m_uiVisible = true;
+                m_uiVisibleAtMs = elapsed;
+            }
+        }
+        const bool uiSettled = m_uiVisible && (elapsed - m_uiVisibleAtMs) >= SPLASH_SETTLE_MS;
+
+        if ((shownMs >= SPLASH_MIN_MS && uiSettled) || elapsed >= LAYOUT_WAIT_TIMEOUT_MS) {
             m_splashActive = false;
             restoreRendererGlState();
         } else {

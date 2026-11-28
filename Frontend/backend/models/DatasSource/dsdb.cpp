@@ -25,6 +25,12 @@ void DSDB::getDBCom(RepDBCom value)
     if(value.target () == DBCOMTARGET_Disclosure_NOACTION){
          emit disclosureDataChanged(value);
     }
+    if(value.target () == DBCOMTARGET_RawEcgExport_NOACTION){
+         emit rawEcgExportChanged(value);
+    }
+    if(value.target () == DBCOMTARGET_RawEcgRecord_NOACTION){
+         emit rawEcgRecordChanged(value);
+    }
     if(value.target () == DBCOMTARGET_PatientList_NOACTION){
         qDebug()<<"DBCOMTARGET_PatientList_NOACTION";
          emit parameterListDataChanged(value);

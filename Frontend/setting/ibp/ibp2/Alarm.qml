@@ -8,6 +8,7 @@ import QtQuick.Layouts 1.15
 
 import "qrc:/qml/models"
 import "qrc:/qml/style"
+import "../../../qml/models" as HrPrComponents
 
 Item {
 
@@ -58,6 +59,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         spacing: 25
+
         RowLayout {
             width: parent.width
             height: 40
@@ -70,7 +72,11 @@ Item {
                 Layout.leftMargin:  10
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("IBP-S")
+                    // SYS
+                    text: qsTr("IBP-S") + "\n"
+                          + QConverter.ibpPressureUnitText(dsIbp.ibp2Setting.unit)
+
+                    font.pixelSize: 20
                 }
             }
 
@@ -93,11 +99,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _highValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
 
                     onActivated: {
 
@@ -122,11 +130,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _lowValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
                     onActivated: {
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 
@@ -189,7 +199,11 @@ Item {
                 Layout.leftMargin:  10
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("IBP-D")
+                    // DIA
+                    text: qsTr("IBP-D") + "\n"
+                          + QConverter.ibpPressureUnitText(dsIbp.ibp2Setting.unit)
+
+                    font.pixelSize: 20
                 }
             }
 
@@ -213,12 +227,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _highDiaValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
-
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
                     onActivated: {
 
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
@@ -242,11 +257,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _lowDiaValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
                     onActivated: {
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 
@@ -306,7 +323,11 @@ Item {
                 Layout.leftMargin:  10
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("IBP-M")
+                    // MEAN
+                    text: qsTr("IBP-M") + "\n"
+                          + QConverter.ibpPressureUnitText(dsIbp.ibp2Setting.unit)
+
+                    font.pixelSize: 20
                 }
             }
 
@@ -329,12 +350,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _highMAPValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
-
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
                     onActivated: {
 
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
@@ -358,11 +380,13 @@ Item {
                 width: 110
                 height: parent.height
                 Layout.leftMargin: 0
-                ComboBox {
+                IbpPressureComboBox {
                     id: _lowMAPValue
                     font.pixelSize: 30
                     anchors.verticalCenter: parent.verticalCenter
                     property bool selectionHappened: false
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    unit: ""
                     onActivated: {
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 

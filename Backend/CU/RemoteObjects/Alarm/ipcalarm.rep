@@ -45,6 +45,7 @@ class IpcAlarm
     PROP(RepBfa              BfaData);
     PROP(RepBfaSetting       BfaSetting);
     PROP(RepAlarmBfaSetting  AlarmBfaSetting);
+    PROP(RepPrph             PrphData);
 
     // Receive from Alarm
     SLOT(void sendDeviceSetting  (RepDeviceSetting  value));

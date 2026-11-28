@@ -13,14 +13,16 @@ import "qrc:/setting"
 
 Item {
     id: root
+
     enabled: false
     width: parent.width
     height: parent.height
+
     property QtObject setting
     property int minimumPixelSize: 100
     property int lablePixelSize: minimumPixelSize * 0.145
     property int lableWidth: width * 0.20
-    property int lableheight: 27//parent.height * 0.17
+    property int lableheight: 27
     property alias label: param_name
     property bool longPressed: false
     property int alarmleftMargin: 10
@@ -28,12 +30,13 @@ Item {
 
     property color color: QConst.ECG_COLOR
     property bool bigMode: false
+
     signal doubleClicked
 
-    property var  ecgValue: QConst.T_ECG_INVALID_NUMBER
-    property var  spo2Value: QConst.T_SPO2_INVALID_NUMBER
-    property var  ibpValue: QConst.T_IBP_INVALID_NUMBER
-    property var  ibp2Value: QConst.T_IBP_INVALID_NUMBER
+    property var ecgValue: QConst.T_ECG_INVALID_NUMBER
+    property var spo2Value: QConst.T_SPO2_INVALID_NUMBER
+    property var ibpValue: QConst.T_IBP_INVALID_NUMBER
+    property var ibp2Value: QConst.T_IBP_INVALID_NUMBER
 
     property bool hrHighEnabled: false
     property bool hrHighBlink: false
@@ -49,6 +52,7 @@ Item {
 
     Component.onCompleted: {
         root.setting = EcgSetting
+        updateHeartRate()
     }
 
     QMouseArea {
@@ -69,15 +73,9 @@ Item {
         backgroundColor: root.color
         width: root.lableWidth
         height: root.lableheight
-        largText: qsTr("ECG")+ mytrans.emptyString
-        smallText: qsTr("bpm")+ mytrans.emptyString
+        largText: qsTr("ECG") + mytrans.emptyString
+        smallText: qsTr("bpm") + mytrans.emptyString
         textScale: 0.7
-
-//        Behavior on backgroundColor {
-//            ColorAnimation {
-//                duration: 100
-//            }
-//        }
     }
 
     QIconLabel {
@@ -96,18 +94,61 @@ Item {
         visible: !range_hr.enabled
     }
 
+
+
     AlarmText {
         id: hr
+
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: bigMode ? -50 : 0
-        minFontSize: minimumPixelSize + Math.round(
-                         Math.sqrt(parent.width * 0.5 + parent.height * 0.5))
+        anchors.verticalCenterOffset:
+            bigMode ? -50 : (rateSourceLabel.visible ? -8 : 0)
+
+        minFontSize: root.minimumPixelSize + Math.round(
+            Math.sqrt(parent.width * 0.5 + parent.height * 0.5)
+        )
+
         color: root.color
         leftPadding: 5
         rightPadding: 8
         heightPadding: 0.36
         radius: 12
         z: 1
+    }
+    QText {
+        id: rateSourceLabel
+
+        // Page 3: beside the number.
+        anchors.left: root.bigMode ? hr.right : undefined
+        anchors.leftMargin: root.bigMode ? 8 : 0
+        anchors.verticalCenter: root.bigMode
+            ? hr.verticalCenter
+            : undefined
+
+        // Other pages: at the bottom of the panel.
+        anchors.bottom: root.bigMode ? undefined : parent.bottom
+        anchors.bottomMargin: root.bigMode ? 0 : 4
+        anchors.horizontalCenter: root.bigMode
+            ? undefined
+            : parent.horizontalCenter
+
+        width: root.bigMode
+            ? Math.max(0, root.width - hr.x - hr.width - 12)
+            : Math.max(0, Math.min(implicitWidth, root.width - 8))
+
+        horizontalAlignment: root.bigMode
+            ? Text.AlignLeft
+            : Text.AlignHCenter
+
+        verticalAlignment: Text.AlignVCenter
+        wrapMode: Text.NoWrap
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.min(10, root.lablePixelSize)
+
+        color: hr.color
+        font.pixelSize: root.lablePixelSize
+
+        visible: false
+        text: ""
     }
 
     Image {
@@ -122,13 +163,11 @@ Item {
         sourceSize: Qt.size(28, 28)
         smooth: true
         cache: true
-      //  antialiasing: true
 
         ColorOverlay {
-          //  antialiasing: true
             anchors.fill: heart_icon
             source: heart_icon
-            color: root.color
+            color: hr.color
         }
 
         SequentialAnimation {
@@ -171,11 +210,13 @@ Item {
             id: txtpace
             leftPadding: 10
             bottomPadding: 10
-            text: qsTr("Pace %1".arg(dsEcg.ecgSetting.paceDetect ? "On" : "Off")) + mytrans.emptyString
+            text: qsTr("Pace %1".arg(
+                           dsEcg.ecgSetting.paceDetect ? "On" : "Off"))
+                  + mytrans.emptyString
             minimumPixelSize: 12
             font.pixelSize: minimumPixelSize + Math.round(
-                                Math.sqrt(
-                                    parent.width * 0.2 + parent.height * 0.2))
+                                Math.sqrt(parent.width * 0.2
+                                          + parent.height * 0.2))
             color: root.color
         }
 
@@ -186,15 +227,23 @@ Item {
             icon.icon.name: "/alarm/alarm-off"
             icon.icon.color: "red"
             icon.color: root.color
-            width:130
-            text: "ST-%1:%2(mV)".arg(QConverter.ecgLeadTypeToString(dsEcg.ecgSetting.lead)).arg(
-                      dsEcg.ecgSetting.stAnalyze ? dsEcg.stValue[dsEcg.ecgSetting.lead] === 9999 ? "--" : dsEcg.stValue[dsEcg.ecgSetting.lead].toFixed(2) : "OFF")
+            width: 130
+
+            text: "ST-%1:%2(mV)"
+                .arg(QConverter.ecgLeadTypeToString(dsEcg.ecgSetting.lead))
+                .arg(dsEcg.ecgSetting.stAnalyze
+                     ? dsEcg.stValue[dsEcg.ecgSetting.lead] === 9999
+                       ? "--"
+                       : dsEcg.stValue[dsEcg.ecgSetting.lead].toFixed(2)
+                     : "OFF")
 
             iconSize: parent.width * 0.18
             elevationEffect: false
-            visible: dsEcg.ecgSetting.wire === Enumerations.ECG_WIRE_3 && dsEcg.ecgSetting.stAnalyze ? true : false
+            visible: dsEcg.ecgSetting.wire === Enumerations.ECG_WIRE_3
+                     && dsEcg.ecgSetting.stAnalyze
             fontSize: minimumPixelSize + Math.round(
-                          Math.sqrt(parent.width * 0.2 + parent.height * 0.2))
+                          Math.sqrt(parent.width * 0.2
+                                    + parent.height * 0.2))
         }
 
         QIconLabel {
@@ -203,12 +252,13 @@ Item {
             color: "transparent"
             icon.icon.name: "/alarm/alarm-off"
             icon.icon.color: "red"
-            text: qsTr("PVCs OFF")+ mytrans.emptyString
+            text: qsTr("PVCs OFF") + mytrans.emptyString
             iconSize: parent.width * 0.18
             elevationEffect: false
             visible: false
             fontSize: minimumPixelSize + Math.round(
-                          Math.sqrt(parent.width * 0.2 + parent.height * 0.2))
+                          Math.sqrt(parent.width * 0.2
+                                    + parent.height * 0.2))
         }
     }
 
@@ -216,64 +266,47 @@ Item {
         id: range_hr
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: bigMode ? -50 : 15
-        enabled: dsAlarm.getEcgEnable(Enumerations.ALARM_ECG_ITEM_SETTING_HR_PR)
+        enabled: dsAlarm.getEcgEnable(
+                     Enumerations.ALARM_ECG_ITEM_SETTING_HR_PR)
         visible: enabled
-        color: Qt.darker(root.color, Math.abs(1.5))
+        color: Qt.darker(hr.color, Math.abs(1.5))
         minValue: dsAlarm.alarmEcgSetting.bradyRate
         maxValue: dsAlarm.alarmEcgSetting.tachyRate
     }
+
     Connections {
         target: dsAlarm
-      //  enabled: root.enabled
+
         function onAlarmEcgSettingChanged() {
-            range_hr.enabled = dsAlarm.getEcgEnable(Enumerations.ALARM_ECG_ITEM_SETTING_HR_PR)
-
+            range_hr.enabled = dsAlarm.getEcgEnable(
+                        Enumerations.ALARM_ECG_ITEM_SETTING_HR_PR)
         }
-        function onActiveAlarmChanged()
-        {
-            hrHighEnabled =
-                    dsAlarm.alarmEnabled(
+
+        function onActiveAlarmChanged() {
+            hrHighEnabled = dsAlarm.alarmEnabled(
+                        Enumerations.ECG_PHYS_HR_HIGH)
+            hrHighBlink = dsAlarm.alarmBlink(
+                        Enumerations.ECG_PHYS_HR_HIGH)
+            hrHighLevel = dsAlarm.alarmLevel(
                         Enumerations.ECG_PHYS_HR_HIGH)
 
-            hrHighBlink =
-                    dsAlarm.alarmBlink(
-                        Enumerations.ECG_PHYS_HR_HIGH)
-
-            hrHighLevel =
-                    dsAlarm.alarmLevel(
-                        Enumerations.ECG_PHYS_HR_HIGH)
-
-            hrLowEnabled =
-                    dsAlarm.alarmEnabled(
+            hrLowEnabled = dsAlarm.alarmEnabled(
+                        Enumerations.ECG_PHYS_HR_LOW)
+            hrLowBlink = dsAlarm.alarmBlink(
+                        Enumerations.ECG_PHYS_HR_LOW)
+            hrLowLevel = dsAlarm.alarmLevel(
                         Enumerations.ECG_PHYS_HR_LOW)
 
-            hrLowBlink =
-                    dsAlarm.alarmBlink(
-                        Enumerations.ECG_PHYS_HR_LOW)
-
-            hrLowLevel =
-                    dsAlarm.alarmLevel(
-                        Enumerations.ECG_PHYS_HR_LOW)
-
-            asysEnabled =
-                    dsAlarm.alarmEnabled(
+            asysEnabled = dsAlarm.alarmEnabled(
+                        Enumerations.ARR_PHYS_ASYSTOLE)
+            asysBlink = dsAlarm.alarmBlink(
+                        Enumerations.ARR_PHYS_ASYSTOLE)
+            asysLevel = dsAlarm.alarmLevel(
                         Enumerations.ARR_PHYS_ASYSTOLE)
 
-            asysBlink =
-                    dsAlarm.alarmBlink(
-                        Enumerations.ARR_PHYS_ASYSTOLE)
+            hr.status = hrHighEnabled || hrLowEnabled || asysEnabled
 
-            asysLevel =
-                    dsAlarm.alarmLevel(
-                        Enumerations.ARR_PHYS_ASYSTOLE)
-
-            hr.status =
-                    hrHighEnabled ||
-                    hrLowEnabled ||
-                    asysEnabled
-
-            hr.alarmColor =
-                    hrLowEnabled
+            hr.alarmColor = hrLowEnabled
                     ? hr.getColor(hrLowLevel)
                     : hrHighEnabled
                       ? hr.getColor(hrHighLevel)
@@ -281,13 +314,12 @@ Item {
 
             range_hr.isMaxAlarm = hrHighEnabled
             range_hr.isMinAlarm = hrLowEnabled
-
             range_hr.levelMax = hrHighLevel
             range_hr.levelMin = hrLowLevel
         }
+
         function onTriggered(isReady) {
-            hr.freeze =
-                    hrHighEnabled
+            hr.freeze = hrHighEnabled
                     ? !hrHighBlink
                     : hrLowEnabled
                       ? !hrLowBlink
@@ -300,30 +332,49 @@ Item {
             range_hr.triggered(isReady)
         }
     }
+
     Connections {
         target: dsEcg
-      //  enabled: root.enabled
-        function onEcgParamResultChanged(value) {
-            ecgValue = value.heartRate
-            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO || dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_ECG) {
-                updateHeartRate()
-            }
-            if (value.pvc !== pvcs.text) {
-                pvcs.text = "PVCs %1".arg(value.pvc);
-            }
-            if (value.beatSet) {
-                heart_anim.restart()
-            }
+
+        function onEcgSettingChanged() {
+            heart_anim.stop()
+            heart_icon.scale = 1
+            updateHeartRate()
         }
 
+        function onHeartBeatChanged(value) {
+            // Ignore the initial property value.
+            if (value.counter <= 0)
+                return
+
+            var activeSource = activeHeartRateSource()
+
+            if (activeSource !== -1 && value.source === activeSource)
+                heart_anim.restart()
+        }
+
+        function onEcgParamResultChanged(value) {
+            ecgValue = value.heartRate
+
+            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO ||
+                dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_ECG) {
+                updateHeartRate()
+            }
+
+            if (value.pvc !== pvcs.text) {
+                pvcs.text = "PVCs %1".arg(value.pvc)
+            }
+        }
     }
 
     Connections {
         target: dsSpo2
-      //  enabled: root.enabled
+
         function onSpo2ParamResultChanged(value) {
             spo2Value = value.pr
-            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO || dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_SPO2) {
+
+            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO ||
+                dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_SPO2) {
                 updateHeartRate()
             }
         }
@@ -331,65 +382,93 @@ Item {
 
     Connections {
         target: dsIbp
-      //  enabled: root.enabled
+
         function onIbp1ResultChanged(value) {
-            if (value.pulseRate !== undefined && value.pulseRate !== null) {
-                ibpValue = value.pulseRate
-            } else {
-                ibpValue = QConst.T_IBP_INVALID_NUMBER
-            }
-            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO || dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_IBP1) {
+            ibpValue = validIbpRate(value.rtoR)
+                    ? value.rtoR : QConst.T_IBP_INVALID_NUMBER
+
+            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO ||
+                dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_IBP1) {
                 updateHeartRate()
             }
         }
+
         function onIbp2ResultChanged(value) {
-            if (value.pulseRate !== undefined && value.pulseRate !== null) {
-                ibp2Value = value.pulseRate
-            } else {
-                ibp2Value = QConst.T_IBP_INVALID_NUMBER
-            }
-            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO || dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_IBP2) {
+            ibp2Value = validIbpRate(value.rtoR)
+                    ? value.rtoR : QConst.T_IBP_INVALID_NUMBER
+
+            if (dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_AUTO ||
+                dsEcg.ecgSetting.source === Enumerations.ECG_SOURCE_IBP2) {
                 updateHeartRate()
             }
         }
+    }
+
+    function validIbpRate(value) {
+        return value !== undefined && value !== null &&
+                value !== QConst.T_IBP_INVALID_NUMBER &&
+                value !== QConst.T_IBP_BLANK_NUMBER
+    }
+
+    function activeHeartRateSource() {
+        return QConst.selectHeartRateSource(
+            dsEcg.ecgSetting.source,
+            ecgValue,
+            spo2Value,
+            ibpValue,
+            ibp2Value
+        )
     }
 
     function updateHeartRate() {
+        var active = activeHeartRateSource()
+        var requested = dsEcg.ecgSetting.source
 
+        var displaySource = active !== -1
+                ? active
+                : (requested === Enumerations.ECG_SOURCE_AUTO
+                   ? Enumerations.ECG_SOURCE_ECG
+                   : requested)
 
-        var source = dsEcg.ecgSetting.source
+        var names = [
+            "Auto",
+            "ECG",
+            "SpO2",
+            "IBP1",
+            "IBP2"
+        ]
 
+        rateSourceLabel.visible = displaySource === Enumerations.ECG_SOURCE_SPO2
+                || displaySource === Enumerations.ECG_SOURCE_IBP1
+                || displaySource === Enumerations.ECG_SOURCE_IBP2
 
-        if (source === Enumerations.ECG_SOURCE_ECG || source === Enumerations.ECG_SOURCE_AUTO) {
-            if (ecgValue !== QConst.T_ECG_INVALID_NUMBER) {
-                hr.text = ecgValue;
-                hr.color = QConst.ECG_COLOR
-            } else if (spo2Value !== QConst.T_SPO2_INVALID_NUMBER) {
-                hr.text = spo2Value;
-                hr.color = QConst.SPO2_COLOR
-            } else if (ibpValue !== QConst.T_IBP_INVALID_NUMBER) {
-                hr.text = ibpValue;
-                hr.color = QConst.IBP1_COLOR
-            } else if (ibp2Value !== QConst.T_IBP_INVALID_NUMBER) {
-                hr.text = ibp2Value;
-                hr.color = QConst.IBP2_COLOR
-            }else {
-                hr.text = "--";
-                hr.color = QConst.ECG_COLOR
-            }
+        rateSourceLabel.text = rateSourceLabel.visible
+                ? "Source: " + names[displaySource]
+                : ""
+
+        hr.text =
+                active === Enumerations.ECG_SOURCE_ECG
+                ? ecgValue
+                : active === Enumerations.ECG_SOURCE_SPO2
+                  ? spo2Value
+                  : active === Enumerations.ECG_SOURCE_IBP1
+                    ? ibpValue
+                    : active === Enumerations.ECG_SOURCE_IBP2
+                      ? ibp2Value
+                      : "--"
+
+        hr.color =
+                displaySource === Enumerations.ECG_SOURCE_SPO2
+                ? QConst.SPO2_COLOR
+                : displaySource === Enumerations.ECG_SOURCE_IBP1
+                  ? QConst.IBP1_COLOR
+                  : displaySource === Enumerations.ECG_SOURCE_IBP2
+                    ? QConst.IBP2_COLOR
+                    : QConst.ECG_COLOR
+
+        if (active === -1) {
+            heart_anim.stop()
+            heart_icon.scale = 1
         }
-        else if (source === Enumerations.ECG_SOURCE_SPO2) {
-            hr.text = (spo2Value === QConst.T_SPO2_INVALID_NUMBER) ? "--" : spo2Value;
-            hr.color = QConst.SPO2_COLOR
-        }
-        else if (source === Enumerations.ECG_SOURCE_IBP1) {
-            hr.text = (ibpValue === QConst.T_IBP_INVALID_NUMBER) ? "--" : ibpValue;
-            hr.color = QConst.IBP1_COLOR
-        }
-
     }
-
 }
-
-
-

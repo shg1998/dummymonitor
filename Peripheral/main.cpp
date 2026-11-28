@@ -11,12 +11,13 @@
 #include "dataSource/battery.h"
 #include "dataSource/brightness.h"
 #include "dataSource/sound.h"
+#include "dataSource/beatrouter.h"
 
 
 template <class T>
-void initConnections(Sound &dssound,Battery &dsbattery,Brightness &dsbrightness,LED &dsled,  QSharedPointer<T> &ptr)
+void initConnections(Sound &dssound,Battery &dsbattery,Brightness &dsbrightness,LED &dsled, BeatRouter &beatRouter,  QSharedPointer<T> &ptr)
 {
-    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr, &dssound,&dsbattery,&dsbrightness, &dsled](bool initialized) {
+    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr, &dssound,&dsbattery,&dsbrightness, &dsled, &beatRouter](bool initialized) {
         if (initialized) {
             qDebug() << "Replica is initialized and ready to use!";
 
@@ -43,7 +44,6 @@ void initConnections(Sound &dssound,Battery &dsbattery,Brightness &dsbrightness,
 
             //*** send to server
             QObject::connect(&dsbattery,   &Battery::sendOutBatteryData,ptr.data(), &T::sendPrph, Qt::UniqueConnection);
-            QObject::connect(&dsbrightness,&Brightness::sendOutBrightnessData,ptr.data(), &T::sendPrph, Qt::UniqueConnection);
 
             //*** receive from server
             // QObject::connect(ptr.data(), &T::DeviceSettingChanged,   &dsdevice,         &DSDevice  ::getDeviceSetting);
@@ -55,8 +55,58 @@ void initConnections(Sound &dssound,Battery &dsbattery,Brightness &dsbrightness,
             // cascades interleaving their pin writes.
             QObject::connect(ptr.data(), &T::VolumeChanged,          &dssound,       &Sound  ::getVolume, Qt::UniqueConnection);
             QObject::connect(ptr.data(), &T::AlarmNotifierChanged,   &dssound,       &Sound  ::getAlarmNotifier, Qt::UniqueConnection);
-            QObject::connect(ptr.data(), &T::EcgParamResultChanged,  &dssound,       &Sound  ::getEcgParamResult, Qt::UniqueConnection);
             QObject::connect(ptr.data(), &T::AlarmNotifierChanged,   &dsled,         &LED  ::getAlarmNotifier, Qt::UniqueConnection);
+            QObject::connect(ptr.data(), &T::BrightnessChanged,      &dsbrightness,  &Brightness::getBrightness, Qt::UniqueConnection);
+
+            // for Beat sound
+            QObject::connect(ptr.data(),
+                             &T::EcgSettingChanged,
+                             &beatRouter,
+                             &BeatRouter::getEcgSetting,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::EcgParamResultChanged,
+                             &beatRouter,
+                             &BeatRouter::getEcgParamResult,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::SpO2ParamResultChanged,
+                             &beatRouter,
+                             &BeatRouter::getSpO2ParamResult,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::Ibp1ParamResultChanged,
+                             &beatRouter,
+                             &BeatRouter::getIbp1ParamResult,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::Ibp2ParamResultChanged,
+                             &beatRouter,
+                             &BeatRouter::getIbp2ParamResult,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::HeartBeatChanged,
+                             &beatRouter,
+                             &BeatRouter::getHeartBeat,
+                             Qt::UniqueConnection);
+
+            QObject::connect(&beatRouter,
+                             &BeatRouter::sendOutHeartBeat,
+                             &dssound,
+                             &Sound::getHeartBeat,
+                             Qt::UniqueConnection);
+
+            QObject::connect(ptr.data(),
+                             &T::SpO2ParamResultChanged,
+                             &dssound,
+                             &Sound::getSpO2ParamResult,
+                             Qt::UniqueConnection);
+
 
             // QtRemoteObjects pushes each PROP's current value to a (re)connecting
             // replica as part of validation, which happens *before* this handler runs
@@ -70,10 +120,13 @@ void initConnections(Sound &dssound,Battery &dsbattery,Brightness &dsbrightness,
             // relying on catching that signal.
             dssound.getVolume(ptr->Volume());
             dssound.getAlarmNotifier(ptr->AlarmNotifier());
-            dssound.getEcgParamResult(ptr->EcgParamResult());
             dsled.getAlarmNotifier(ptr->AlarmNotifier());
+            dsbrightness.getBrightness(ptr->Brightness());
+            beatRouter.getEcgSetting(ptr->EcgSetting());
+            dssound.getSpO2ParamResult(ptr->SpO2ParamResult());
 
         } else {
+            beatRouter.resetValidity();
             qDebug() << "Replica is not fully initialized yet!";
         }
     });
@@ -86,6 +139,7 @@ int main(int argc, char *argv[])
 
 
     Sound dssound;
+    BeatRouter dsbeatRouter;
     Battery dsbattery;
     Brightness dsbrightness;
     LED dsled;
@@ -94,7 +148,7 @@ int main(int argc, char *argv[])
     //RemoteClient.initInSecure("192.168.6.211", 65212);
     RemoteClient.initSecure("127.0.0.1", 65212);
     //    RemoteClient.initSecure("192.168.6.211", 65212);
-    initConnections(dssound,dsbattery,dsbrightness,dsled, RemoteClient.getNodePtr());
+    initConnections(dssound,dsbattery,dsbrightness,dsled,dsbeatRouter, RemoteClient.getNodePtr());
 
     QTimer::singleShot(
         0,

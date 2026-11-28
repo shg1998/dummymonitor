@@ -62,8 +62,10 @@ void initConnections(Ecg &ecg,Ibp &ibp,Co &co,Gas &gas,Bfa &bfa, QSharedPointer<
             QObject::connect(&bfa, &Bfa::sendOutBFAData, ptr.data(), &T::sendBfaData);
 
             // Connect signals to receive data from the server
+            QObject::connect(ptr.data(), &T::PatientSettingChanged, &ibp, &Ibp::getPatientSettingData);
             QObject::connect(ptr.data(), &T::DeviceSettingChanged, &ibp, &Ibp::getIDeviceSettingData);
             QObject::connect(ptr.data(), &T::PatientSettingChanged, &ecg, &Ecg::getPatientSettingData);
+            QObject::connect(ptr.data(), &T::DeviceSettingChanged, &ecg, &Ecg::getIDeviceSettingData);
             QObject::connect(ptr.data(), &T::RawEcgDataChanged, &ecg, &Ecg::getRawEcgData);
             QObject::connect(ptr.data(), &T::RawEcgRawChosenChanged, &ecg, &Ecg::getRawEcgChosenData);
             QObject::connect(ptr.data(), &T::EcgSettingChanged, &ecg, &Ecg::getECGSettingData);
@@ -116,3 +118,4 @@ int main(int argc, char *argv[])
 
     return a.exec();
 }
+

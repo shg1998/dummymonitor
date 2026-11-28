@@ -34,10 +34,25 @@ class IpcDTSMN
     PROP(RepIbpParamResult       Ibp4Result);
     PROP(RepIbpSetting      Ibp4Setting);
     PROP(RepAlarmResult     Alarm);
+    PROP(RepIbpSignalResult Ibp1Signal);
+    PROP(RepIbpSignalResult Ibp2Signal);
+    PROP(RepNibpRtcpResult  NibpRtcpResult);
+    PROP(RepAlarmEcgSetting  AlarmEcgSetting);
+    PROP(RepAlarmNibpSetting AlarmNibpSetting);
+    PROP(RepAlarmSpo2Setting AlarmSpo2Setting);
+    PROP(RepAlarmIbpSetting  AlarmIbp1Setting);
+    PROP(RepAlarmIbpSetting  AlarmIbp2Setting);
+    PROP(RepAlarmTempSetting AlarmTempSetting);
+    PROP(RepAlarmRespSetting AlarmRespSetting);
+    PROP(RepAlarmGasSetting  AlarmGasSetting);
+    PROP(RepGasResult        GasResult);
+    PROP(RepGasParamResult   GasParamResult);
+    PROP(RepGasSetting       GasSetting);
 
 
     // Receive from Network
     SLOT(void sendDeviceSetting(RepDeviceSetting  value));
     SLOT(void sendNetworkData  (RepNetworkResult   value));
+    SLOT(void sendRemoteCommand(RepRemoteCommand   value));
 
 };

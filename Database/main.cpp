@@ -3,6 +3,8 @@
 #include "disclosurereader.h"
 #include "parameterlist.h"
 #include "patientlist.h"
+#include "rawecgexporter.h"
+#include "rawecgrecorder.h"
 #include "rep_ipcclient_replica.h"
 #include "remoteclients.h"
 //#include "MetaTypeRegistrar.h"
@@ -15,11 +17,11 @@
 
 
 template <class T>
-void initConnections(DB &db,TabularTrends &tabularTrends,GraphicalTrends &graphicalTrends,PatientList &patientList,TrendEventSignal &trendEventSignal,DisclosureReader &disclosureReader,Parameterlist &parameterlist, QSharedPointer<T> &ptr)
+void initConnections(DB &db,TabularTrends &tabularTrends,GraphicalTrends &graphicalTrends,PatientList &patientList,TrendEventSignal &trendEventSignal,DisclosureReader &disclosureReader,Parameterlist &parameterlist, RawEcgExporter &rawEcgExporter, RawEcgRecorder &rawEcgRecorder, QSharedPointer<T> &ptr)
 {
 
 
-    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr,&db,&tabularTrends,&graphicalTrends,&patientList , &trendEventSignal,&disclosureReader, &parameterlist](bool initialized) {
+    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr,&db,&tabularTrends,&graphicalTrends,&patientList , &trendEventSignal,&disclosureReader, &parameterlist, &rawEcgExporter, &rawEcgRecorder](bool initialized) {
         if (initialized) {
 
             QTimer::singleShot(0, [&db]() {
@@ -51,6 +53,8 @@ void initConnections(DB &db,TabularTrends &tabularTrends,GraphicalTrends &graphi
             QObject::connect(&trendEventSignal, &TrendEventSignal::sendOutDBComData,ptr.data(), &T::sendDBCom);
             QObject::connect(&disclosureReader, &DisclosureReader::sendOutDBComData,ptr.data(), &T::sendDBCom);
             QObject::connect(&parameterlist, &Parameterlist::sendOutDBComData,ptr.data(), &T::sendDBCom);
+            QObject::connect(&rawEcgExporter, &RawEcgExporter::sendOutDBComData,ptr.data(), &T::sendDBCom);
+            QObject::connect(&rawEcgRecorder, &RawEcgRecorder::sendOutDBComData,ptr.data(), &T::sendDBCom);
 
 
 
@@ -65,6 +69,7 @@ void initConnections(DB &db,TabularTrends &tabularTrends,GraphicalTrends &graphi
             QObject::connect(ptr.data(), &T::SpO2ResultChanged,       &db, &DB::getSpO2ResultData     );
             QObject::connect(ptr.data(), &T::SpO2ParamResultChanged,  &db, &DB::getSpO2ParamResultData);
             QObject::connect(ptr.data(), &T::EcgParamResultChanged,   &db, &DB::getEcgParamResultData );
+            QObject::connect(ptr.data(), &T::RawEcgRawChosenChanged,  &db, &DB::getEcgRawChosenData   );
             QObject::connect(ptr.data(), &T::Ibp1ResultChanged,       &db, &DB::getIbp1ResultData     );
             QObject::connect(ptr.data(), &T::AlarmResultChanged,      &db, &DB::getAlarmResultData    );
             QObject::connect(ptr.data(), &T::DeviceSettingChanged,    &db, &DB::getDeviceSettingData  );
@@ -84,6 +89,10 @@ void initConnections(DB &db,TabularTrends &tabularTrends,GraphicalTrends &graphi
 
             QObject::connect(ptr.data(), &T::DBComChanged,            &disclosureReader, &DisclosureReader::getDbComData ,Qt::DirectConnection);
             QObject::connect(ptr.data(), &T::PatientSettingChanged,   &disclosureReader, &DisclosureReader::getPatientSettingData,Qt::DirectConnection);
+
+            QObject::connect(ptr.data(), &T::DBComChanged,            &rawEcgExporter, &RawEcgExporter::getDbComData ,Qt::DirectConnection);
+            QObject::connect(ptr.data(), &T::DBComChanged,            &rawEcgRecorder, &RawEcgRecorder::getDbComData ,Qt::DirectConnection);
+            QObject::connect(ptr.data(), &T::RawEcgRawChosenChanged,  &rawEcgRecorder, &RawEcgRecorder::getEcgRawChosenData);
 
             QObject::connect(ptr.data(), &T::NibpResultChanged,       &parameterlist, &Parameterlist::getNibpResultData,Qt::DirectConnection);
             QObject::connect(ptr.data(), &T::PatientSettingChanged,   &parameterlist, &Parameterlist::getPatientSettingData,Qt::DirectConnection);
@@ -113,6 +122,8 @@ int main(int argc, char * argv[])
     TrendEventSignal trendEventSignal;
     DisclosureReader disclosureReader;
     Parameterlist parameterlist;
+    RawEcgExporter rawEcgExporter;
+    RawEcgRecorder rawEcgRecorder;
 
     RemoteClients<IpcDBReplica> RemoteClient;
     RemoteClient.initSecure("127.0.0.1", 65212);
@@ -123,6 +134,8 @@ int main(int argc, char * argv[])
                     trendEventSignal,
                     disclosureReader,
                     parameterlist,
+                    rawEcgExporter,
+                    rawEcgRecorder,
                     RemoteClient.getNodePtr());
 
     return app.exec();

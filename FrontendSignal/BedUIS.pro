@@ -2,6 +2,10 @@ QT += quick qml charts gui core remoteobjects
 
 CONFIG += c++1z
 
+# Pre-compile the QML files of the qrc files at build time (qmlcachegen), same as BedUI.pro.
+# If the build fails inside qmlcachegen, comment this line out to get the old behaviour back.
+CONFIG += qtquickcompiler
+
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project

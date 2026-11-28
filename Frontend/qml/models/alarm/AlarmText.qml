@@ -1,7 +1,5 @@
 ﻿import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Controls.Material 2.15
-import QtQuick.Controls.Material.impl 2.15
 import Bedside.Io.Extra 1.15
 
 import "qrc:/qml/models"

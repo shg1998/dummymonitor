@@ -14,6 +14,7 @@ void Cu::getAnalogBoardDeviceData(RepDeviceSetting value)
 void Cu::getAnalogBoardNibpRtcpData(RepNibpRtcpResult value)
 {
     srcIpcUi.setNibpRtcpResult(value);
+    srcIpcNetwork.setNibpRtcpResult(value);
 }
 void Cu::getAnalogBoardNibpData(RepNibpResult value)
 {
@@ -40,6 +41,7 @@ void Cu::getAnalogBoardEcgFlag(RepEcgFlag value)
 void Cu::getAnalogBoardRawEcgIIData(RepEcgRawChosen value)
 {
     srcIpcSigProc.setRawEcgRawChosen (value);
+    srcIpcDB.setRawEcgRawChosen (value);    // raw ECG for alarm snapshots (CSV)
 }
 
 void Cu::getAnalogBoardRawEcgData(RepEcgRaw value)
@@ -129,6 +131,16 @@ void Cu::getAnalogBoardRainbowData(RepRainbow value)
 
 void Cu::getSigProcSpo2SignalData(RepSpO2Result value)
 {
+    if (value.beat())
+        {
+//            qInfo()
+//                << "[CU][SPO2_BEAT]"
+//                << "timestamp=" << value.timestamp()
+//                << "counter=" << value.counter()
+//                << "sampleCount=" << value.signalData().size() << "\n\n";
+            publishHeartBeat(value.timestamp(),
+                             EnumECG::ECG_SOURCE_SPO2);
+    }
     srcIpcUiS.setSpO2Result(value);
     srcIpcNetwork.setSpO2Result(value);
     srcIpcRecorder.setSpO2Result(value);
@@ -136,6 +148,8 @@ void Cu::getSigProcSpo2SignalData(RepSpO2Result value)
 }
 void Cu::getSigProcSpO2ParamData(RepSpO2ParamResult value)
 {
+    srcIpcPrph.setSpO2ParamResult(value);
+
     srcIpcUi.setSpO2ParamResult(value);
     srcIpcNetwork.setSpO2ParamResult(value);
     srcIpcRecorder.setSpO2ParamResult(value);

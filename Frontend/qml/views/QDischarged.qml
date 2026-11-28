@@ -155,7 +155,7 @@ Rectangle {
 
                     // Subtle scale pulse
                     SequentialAnimation {
-                        running: true
+                        running: root.visible
                         loops: Animation.Infinite
 
                         PropertyAnimation {
@@ -193,7 +193,7 @@ Rectangle {
 
                     // Pulsing glow animation
                     SequentialAnimation {
-                        running: true
+                        running: root.visible
                         loops: Animation.Infinite
 
                         PropertyAnimation {
@@ -217,7 +217,7 @@ Rectangle {
 
                     // Color breathing animation
                     SequentialAnimation {
-                        running: true
+                        running: root.visible
                         loops: Animation.Infinite
 
                         PropertyAnimation {

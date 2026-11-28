@@ -3,6 +3,9 @@
 
 #include <QObject>
 
+
+#define BFA_INVALID_VALUE  0xFF
+
 namespace EnumBFA{
 Q_NAMESPACE
 enum BFA_MODULE{

@@ -5,10 +5,10 @@ CONFIG += c++17 console
 CONFIG -= app_bundle
 CONFIG += link_pkgconfig
 PKGCONFIG += libgpiod
-#release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
+release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT QT_NO_INFO_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -34,6 +34,7 @@ LIBS += -L$$OUT_PWD/../SharedLib -lSharedLib
 
 SOURCES += \
     dataSource/audiomanager.cpp \
+    dataSource/beatrouter.cpp \
     dataSource/led.cpp \
     dataSource/shutdown.cpp \
     dataSource/temp.cpp \
@@ -76,6 +77,7 @@ HEADERS += \
     brightness.h \
     dataSource/audiomanager.h \
     dataSource/battery.h \
+    dataSource/beatrouter.h \
     dataSource/brightness.h \
     dataSource/led.h \
     dataSource/shutdown.h \

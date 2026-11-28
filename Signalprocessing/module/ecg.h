@@ -38,8 +38,10 @@ private:
     RepEcgSetting       ECGSetting ;
     RepAlarmEcgSetting  AlarmECGSetting ;
     RepPatientSetting   PatientSetting ;
+    RepDeviceSetting    DeviceSetting;
     RepEcgParamResult   ECGParamResult ;
     RepEcgFlag          EcgFlag ;
+    RepEcgParamResult   previous_EcgParamResult;
 
     bool                ecgHeartBeat ;
     int                 lastValidData[12] ;
@@ -79,6 +81,7 @@ public Q_SLOTS:
     void getECGSettingData (RepEcgSetting value);
     void getECGFlagData    (RepEcgFlag value);
     void getPatientSettingData(RepPatientSetting value);
+    void getIDeviceSettingData(RepDeviceSetting value);
     void getAlarmEcgSettingData(RepAlarmEcgSetting value);
 
 };

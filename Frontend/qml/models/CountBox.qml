@@ -22,6 +22,8 @@ Rectangle {
     signal editingFinished
     property alias increase: up
     property alias decrease: down
+    // true: "-" / "+" signs on the buttons instead of the arrows
+    property bool plusMinus: false
     Timer {
         id: increaseTimer
         interval: 200 // 100 ms
@@ -92,6 +94,7 @@ Rectangle {
                 anchors.centerIn: parent
                 display: AbstractButton.IconOnly
                 icon.name: "small-left"
+                visible: !spinbox.plusMinus
                 icon.width: parent.height * 0.9
                 icon.height: parent.height * 0.9
                 icon.color: down.pressed ? Colors.dark : Colors.white
@@ -99,6 +102,20 @@ Rectangle {
                 smooth: true
                 anchors.verticalCenter: parent.verticalCenter
               //  antialiasing: true
+            }
+            // "-" drawn instead of the arrow (plusMinus mode, e.g. volume steppers)
+            Item {
+                visible: spinbox.plusMinus
+                anchors.centerIn: parent
+                width: parent.height * 0.42
+                height: width
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: Math.max(3, Math.round(parent.width * 0.16))
+                    radius: height / 2
+                    color: down.pressed ? Colors.dark : Colors.white
+                }
             }
         }
         QText {
@@ -159,6 +176,7 @@ Rectangle {
                 anchors.centerIn: parent
                 display: AbstractButton.IconOnly
                 icon.name: "small-right"
+                visible: !spinbox.plusMinus
                 icon.width: parent.height * 0.9
                 icon.height: parent.height * 0.9
                 icon.color: up.pressed ? Colors.dark : Colors.white
@@ -166,6 +184,27 @@ Rectangle {
                 smooth: true
                 anchors.verticalCenter: parent.verticalCenter
               //  antialiasing: true
+            }
+            // "+" drawn instead of the arrow (plusMinus mode, e.g. volume steppers)
+            Item {
+                visible: spinbox.plusMinus
+                anchors.centerIn: parent
+                width: parent.height * 0.42
+                height: width
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: Math.max(3, Math.round(parent.width * 0.16))
+                    radius: height / 2
+                    color: up.pressed ? Colors.dark : Colors.white
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.max(3, Math.round(parent.width * 0.16))
+                    height: parent.width
+                    radius: width / 2
+                    color: up.pressed ? Colors.dark : Colors.white
+                }
             }
         }
     }

@@ -8,6 +8,7 @@ Ecg::Ecg(QObject *parent) : QObject(parent)
     ecgSettingTimer = new QTimer(this);
     ecgSettingTimer->setSingleShot(true);
     connect(ecgSettingTimer, &QTimer::timeout, this, &Ecg::applyPendingEcgSetting);
+    CS.UserInputs.HR = -1;
 }
 
 bool Ecg::isEcgHrAlarmActivated()
@@ -43,7 +44,11 @@ void Ecg::getEcgResultParam(RepEcgParamResult value)
     // TODO: selection of heart rate source... below
 //    CS.UserInputs.HR = Spo2::PR;
     CS.UserInputs.HR = value.heartRate ();
-    CS.Situ.ECG_LEARNING = value.learningEcg (); techAlarms (); // only for this condition!
+
+
+    CS.Situ.CANNOT_ANALYZE_ECG = value.canNotAnalyzeECG ();
+    CS.Situ.ECG_LEARNING = value.learningEcg ();
+    techAlarms (); // only for these 2 conditions!
 
     //------------------------------------------------------------
     // flags
@@ -215,12 +220,13 @@ void Ecg::getECGAlarmSettingData(RepAlarmEcgSetting value)
     stCS.stV6AlarmActivated  = value.enable ().value (ALARM_ECG_ITEM_SETTING_ST_V6);    stCS.stV6AlarmLevel  = value.level ().value (ALARM_ECG_ITEM_SETTING_ST_V6);     stCS.stV6LimHigh  = value.stLimitHigh ().value (ALARM_ECG_ITEM_SETTING_ST_V6);      stCS.stV6LimLow  = value.stLimitLow ().value (ALARM_ECG_ITEM_SETTING_ST_V6);
 
     // sample log for checking connection
-//qDebug() << "st I activated: " << stCS.stIAlarmActivated << "\tlevel: " << stCS.stIAlarmLevel << "\tlim high: " << stCS.stILimHigh << "\tlim low: " << stCS.stILimLow;
-//qDebug() << "st v2 activated: " << stCS.stV2AlarmActivated << "\tlevel: " << stCS.stV2AlarmLevel << "\tlim high: " << stCS.stV2LimHigh << "\tlim low: " << stCS.stV2LimLow;
+qDebug() << "st I activated: " << stCS.stIAlarmActivated << "\tlevel: " << stCS.stIAlarmLevel << "\tlim high: " << stCS.stILimHigh << "\tlim low: " << stCS.stILimLow;
+qDebug() << "st v2 activated: " << stCS.stV2AlarmActivated << "\tlevel: " << stCS.stV2AlarmLevel << "\tlim high: " << stCS.stV2LimHigh << "\tlim low: " << stCS.stV2LimLow;
 
 
     Q_EMIT sendArrAlarmConditions (arrCS);
     Q_EMIT sendStAlarmConditions (stCS);
+    physAlarms();
 }
 
 void Ecg::techAlarms()
@@ -256,13 +262,20 @@ void Ecg::techAlarms()
                 O.  alarmMsg = "ECG SIGNAL WEAK";
                 temporary1.alarmParam_ECG_SigWeak = O;
             }
+            if (CS.Situ.CANNOT_ANALYZE_ECG)
+            {
+                O.  alarmMsg = "ECG NOISY";
+                O.alarmLevel = ALARM_LEVEL_3;
+                temporary1.alarmParam_ECG_CANNOT_ANALYZE = O;
+            }
         }
 
 
     }
-    FS.alarmParam_ECG_DEFECT    = temporary1.alarmParam_ECG_DEFECT;     Q_EMIT sendECGAlarmBoard(ECG_TECH_DEFECT,           FS.alarmParam_ECG_DEFECT);
-    FS.alarmParam_ECG_NoCable   = temporary1.alarmParam_ECG_NoCable;    Q_EMIT sendECGAlarmBoard(ECG_TECH_SIGNAL_WEAK,      FS.alarmParam_ECG_SigWeak);
-    FS.alarmParam_ECG_SigWeak   = temporary1.alarmParam_ECG_SigWeak;    Q_EMIT sendECGAlarmBoard(ECG_TECH_NO_CABLE,         FS.alarmParam_ECG_NoCable);
+    FS.alarmParam_ECG_DEFECT            = temporary1.alarmParam_ECG_DEFECT;             Q_EMIT sendECGAlarmBoard(ECG_TECH_DEFECT,           FS.alarmParam_ECG_DEFECT);
+    FS.alarmParam_ECG_NoCable           = temporary1.alarmParam_ECG_NoCable;            Q_EMIT sendECGAlarmBoard(ECG_TECH_SIGNAL_WEAK,      FS.alarmParam_ECG_SigWeak);
+    FS.alarmParam_ECG_SigWeak           = temporary1.alarmParam_ECG_SigWeak;            Q_EMIT sendECGAlarmBoard(ECG_TECH_NO_CABLE,         FS.alarmParam_ECG_NoCable);
+    FS.alarmParam_ECG_CANNOT_ANALYZE    = temporary1.alarmParam_ECG_CANNOT_ANALYZE;     Q_EMIT sendECGAlarmBoard(ECG_TECH_CANNOT_ANALYZE_ECG,         FS.alarmParam_ECG_CANNOT_ANALYZE);
     ecgCheckLeadOffs(O);
 
 
@@ -501,6 +514,7 @@ void Ecg::physAlarms()
 
 
     ecgHeartRateRange (O);
+    publishRateCandidates();
 }
 
 void Ecg::ecgHeartRateRange(output O)
@@ -564,27 +578,29 @@ void Ecg::getArrAlarmCondition(arrhythmiaFinalSituation afs)
 
 
     // overlaps in ARR & ECG
-    if (isActive(afs.alarmParam_ARR_ExtremeTachy))
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     afs.alarmParam_ARR_ExtremeTachy);
+//    if (isActive(afs.alarmParam_ARR_ExtremeTachy))
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     afs.alarmParam_ARR_ExtremeTachy);
 
-    else if (isActive(afs.alarmParam_ARR_Tachy))
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     afs.alarmParam_ARR_Tachy);
+//    else if (isActive(afs.alarmParam_ARR_Tachy))
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     afs.alarmParam_ARR_Tachy);
 
-    else
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     FS.alarmParam_HR_HIGH);
-
-
+//    else
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_HIGH,     FS.alarmParam_HR_HIGH);
 
 
-    if (isActive(afs.alarmParam_ARR_ExtremeBrady))
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     afs.alarmParam_ARR_ExtremeBrady);
 
-    else if (isActive(afs.alarmParam_ARR_Brady))
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     afs.alarmParam_ARR_Brady);
 
-    else
-        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     FS.alarmParam_HR_LOW);
+//    if (isActive(afs.alarmParam_ARR_ExtremeBrady))
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     afs.alarmParam_ARR_ExtremeBrady);
 
+//    else if (isActive(afs.alarmParam_ARR_Brady))
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     afs.alarmParam_ARR_Brady);
+
+//    else
+//        Q_EMIT sendECGAlarmBoard (ECG_PHYS_HR_LOW,     FS.alarmParam_HR_LOW);
+
+    lastRateArr = afs;
+    publishRateCandidates();
 }
 
 void Ecg::getStAlarmCondition(stFinalSituation stfs)
@@ -615,5 +631,40 @@ void Ecg::getStAlarmCondition(stFinalSituation stfs)
     Q_EMIT sendECGAlarmBoard (ST_PHYS_V6_LOW,     stfs.alarmParam_ST_V6_LOW);
 }
 
+void Ecg::resetRateInput()
+{
+    CS.UserInputs.HR = -1;
 
+    lastRateArr = arrhythmiaFinalSituation{};
+
+    physAlarms();
+}
+
+void Ecg::publishRateCandidates()
+{
+    output high = FS.alarmParam_HR_HIGH;
+    output low = FS.alarmParam_HR_LOW;
+
+    // Preserve the current ECG priority.
+    if (isActive(lastRateArr.alarmParam_ARR_ExtremeTachy)) {
+        high = lastRateArr.alarmParam_ARR_ExtremeTachy;
+    }
+    else if (isActive(lastRateArr.alarmParam_ARR_Tachy)) {
+        high = lastRateArr.alarmParam_ARR_Tachy;
+    }
+
+    if (isActive(lastRateArr.alarmParam_ARR_ExtremeBrady)) {
+        low = lastRateArr.alarmParam_ARR_ExtremeBrady;
+    }
+    else if (isActive(lastRateArr.alarmParam_ARR_Brady)) {
+        low = lastRateArr.alarmParam_ARR_Brady;
+    }
+
+    // HeartRateAlarm decides whether ECG is the effective source.
+    Q_EMIT sendRateCandidates(
+        CS.UserInputs.HR,
+        high,
+        low
+    );
+}
 

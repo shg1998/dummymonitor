@@ -19,6 +19,8 @@ void WaveBuffer::clear()
         v.y = 0.0f;
     }
 
+    m_dashed.fill(false);
+
     m_cursor = 0;
 
     m_validCount = 0;

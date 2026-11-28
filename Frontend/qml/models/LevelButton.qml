@@ -125,37 +125,46 @@ Button {
         backgroundColor: Colors.theme.action
         radius: 5
 
-        contentItem: Column {
-            width: parent.width
-            height: parent.height
-            spacing: 4
+        // The four level choices (rectangles, texts and tap handlers) are created the first time the popup opens:
+        // the app has 61 level buttons and none of these popups is open at startup.
+        property bool contentWanted: false
+        onAboutToShow: contentWanted = true
 
-            Repeater {
-                model: root.items
-                delegate: Rectangle {
-                    width: root.width * 0.8
-                    height: root.height * 0.9
-                    color: modelData.color
-                  //  antialiasing: true
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    border.color: Colors.theme.action
-                    border.width: 1
-                    radius: 8
-                    enabled: root.isInList(modelData.level)
-                    visible: enabled
+        contentItem: Loader {
+            active: popupID.contentWanted
 
-                    Text {
-                        anchors.centerIn: parent
-                        font: root.font
-                        text: modelData.text
-                        color: modelData.textColor
-                    }
+            sourceComponent: Column {
+                width: parent.width
+                height: parent.height
+                spacing: 4
 
-                    TapHandler {
-                        onTapped: {
-                            popupID.close()
-                            root.currentSelection = modelData.level
-                            root.selectionChanged(modelData.level)
+                Repeater {
+                    model: root.items
+                    delegate: Rectangle {
+                        width: root.width * 0.8
+                        height: root.height * 0.9
+                        color: modelData.color
+                      //  antialiasing: true
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        border.color: Colors.theme.action
+                        border.width: 1
+                        radius: 8
+                        enabled: root.isInList(modelData.level)
+                        visible: enabled
+
+                        Text {
+                            anchors.centerIn: parent
+                            font: root.font
+                            text: modelData.text
+                            color: modelData.textColor
+                        }
+
+                        TapHandler {
+                            onTapped: {
+                                popupID.close()
+                                root.currentSelection = modelData.level
+                                root.selectionChanged(modelData.level)
+                            }
                         }
                     }
                 }

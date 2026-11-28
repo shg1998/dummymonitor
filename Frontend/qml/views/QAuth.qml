@@ -20,7 +20,7 @@ Dialog {
     property alias pass: passwordField.text
 
     header: RShape {
-        color: Color.theme.primary
+        color: Colors.theme.primary
         height: 50
         width: parent.width
         tlRadius: 10
@@ -43,7 +43,7 @@ Dialog {
         height: parent.height
         radius: 10
 
-        color: Color.theme.foreground
+        color: Colors.theme.foreground
     }
 
     contentItem: Column {
@@ -81,7 +81,7 @@ Dialog {
     }
 
     footer: RShape {
-        color: Color.theme.foreground
+        color: Colors.theme.foreground
         implicitHeight: 50
         width: parent.width
         tlRadius: 0

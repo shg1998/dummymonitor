@@ -16,6 +16,7 @@ class IpcDB
     PROP(RepTempResult        TempResult      );
     PROP(RepEcgResult         EcgResult       );
     PROP(RepEcgParamResult    EcgParamResult  );
+    PROP(RepEcgRawChosen      RawEcgRawChosen );
     PROP(RepSpO2Result        SpO2Result      );
     PROP(RepSpO2ParamResult   SpO2ParamResult );
     PROP(RepIbpSignalResult         Ibp1Result      );

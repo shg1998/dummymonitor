@@ -16,6 +16,8 @@
 #include "module/bfa.h"
 #include "module/st.h"
 #include "mgmt/alarmsMgmt.h"
+#include "module/heartratealarm.h"
+#include "module/batteryalarm.h"
 
 
 
@@ -24,9 +26,9 @@
 
 
 template <class T>
-void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg,Resp &resp,Temp &temp,Ibp &ibp,Co &co,Spo2 &spo2,Gas &gas,Bfa &bfa,AlarmsMgmt &alarmsMgmt, Arr &arr, St &st, QSharedPointer<T> &ptr)
+void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg, HeartRateAlarm &rateAlarm, Resp &resp,Temp &temp,Ibp &ibp,Co &co,Spo2 &spo2,Gas &gas,Bfa &bfa,AlarmsMgmt &alarmsMgmt, Arr &arr, St &st, BatteryAlarm &batteryAlarm, QSharedPointer<T> &ptr)
 {
-    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr, &dsdevice,&nibp, &ecg, &resp, &temp,&ibp, &co, &spo2, &gas, &bfa,&alarmsMgmt,&arr,&st](bool initialized) {
+    QObject::connect(ptr.data(), &T::InitializedChanged, [ptr, &dsdevice,&nibp, &ecg, &rateAlarm, &resp, &temp,&ibp, &co, &spo2, &gas, &bfa,&alarmsMgmt,&arr,&st,&batteryAlarm](bool initialized) {
         if (initialized) {
             qDebug() << "Replica is initialized and ready to use!";
             alarmsMgmt.startThread();
@@ -53,6 +55,61 @@ void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg,Resp &resp,Temp &tem
                 Q_EMIT dsdevice.sendOutDeviceData(mydata);
             });
 
+            QObject::connect(
+                &ecg,
+                &Ecg::sendRateCandidates,
+                &rateAlarm,
+                &HeartRateAlarm::getEcgCandidates,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                &rateAlarm,
+                &HeartRateAlarm::sendRateAlarmBoard,
+                &alarmsMgmt,
+                &AlarmsMgmt::getAlarmBoard,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                ptr.data(),
+                &T::EcgSettingChanged,
+                &rateAlarm,
+                &HeartRateAlarm::getSourceSetting,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                ptr.data(),
+                &T::AlarmEcgSettingChanged,
+                &rateAlarm,
+                &HeartRateAlarm::getAlarmSetting,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                ptr.data(),
+                &T::RainbowDataChanged,
+                &rateAlarm,
+                &HeartRateAlarm::getSpo2Rate,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                ptr.data(),
+                &T::Ibp1ResultChanged,
+                &rateAlarm,
+                &HeartRateAlarm::getIbp1Rate,
+                Qt::UniqueConnection
+            );
+
+            QObject::connect(
+                ptr.data(),
+                &T::Ibp2ResultChanged,
+                &rateAlarm,
+                &HeartRateAlarm::getIbp2Rate,
+                Qt::UniqueConnection
+            );
 
             // modules -> alarmsMgmt
             QObject::connect(&ecg,&Ecg::sendECGAlarmBoard,&alarmsMgmt, &AlarmsMgmt::getAlarmBoard);
@@ -64,6 +121,7 @@ void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg,Resp &resp,Temp &tem
             QObject::connect(&ibp,&Ibp::sendIBPAlarmBoard,&alarmsMgmt, &AlarmsMgmt::getAlarmBoard);
             QObject::connect(&gas,&Gas::sendGasAlarmBoard,&alarmsMgmt, &AlarmsMgmt::getAlarmBoard);
             QObject::connect(&bfa,&Bfa::sendBfaAlarmBoard,&alarmsMgmt, &AlarmsMgmt::getAlarmBoard);
+            QObject::connect(&batteryAlarm,&BatteryAlarm::sendBatteryAlarmBoard,&alarmsMgmt, &AlarmsMgmt::getAlarmBoard, Qt::UniqueConnection);
 
             // ARRHYTHMIA-ECG BINDING
             QObject::connect(&ecg, &Ecg::sendArrAlarmConditions, &arr, &Arr::getArrFlagConditions);
@@ -76,6 +134,7 @@ void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg,Resp &resp,Temp &tem
             // device -> services (demo & discharge)
             QObject::connect(&dsdevice,&DSDevice::sendDemoStatus,&alarmsMgmt, &AlarmsMgmt::getDemoStatus);
             QObject::connect(&dsdevice,&DSDevice::sendDischarge,&alarmsMgmt, &AlarmsMgmt::getDischargeStatus);
+            QObject::connect(&dsdevice,&DSDevice::sendStandby,&alarmsMgmt, &AlarmsMgmt::getStandbyStatus);
 
             //*** send to server
             QObject::connect(&dsdevice,&DSDevice::sendOutDeviceData,ptr.data(), &T::sendDeviceSetting);
@@ -129,7 +188,19 @@ void initConnections(DSDevice &dsdevice,Nibp &nibp,Ecg &ecg,Resp &resp,Temp &tem
             QObject::connect(ptr.data(), &T::BfaDataChanged,         &bfa,              &Bfa::getBFAData);
             QObject::connect(ptr.data(), &T::BfaSettingChanged,      &bfa,              &Bfa::getBfaSettingData);
             QObject::connect(ptr.data(), &T::AlarmBfaSettingChanged, &bfa,              &Bfa::getBFAAlarmSettingData);
-        } else {
+            QObject::connect(ptr.data(), &T::PrphDataChanged,        &batteryAlarm,     &BatteryAlarm::getPrphData, Qt::UniqueConnection);
+
+            rateAlarm.getSourceSetting(ptr->EcgSetting());
+            rateAlarm.getAlarmSetting(ptr->AlarmEcgSetting());
+
+            ecg.getECGAlarmSettingData(ptr->AlarmEcgSetting());
+            batteryAlarm.getPrphData(ptr->PrphData());
+        }
+
+        else
+        {
+            rateAlarm.resetRates();
+            ecg.resetRateInput();
             qDebug() << "Replica is not fully initialized yet!";
         }
     });
@@ -150,6 +221,7 @@ int main(int argc, char *argv[])
     AlarmsMgmt alarmsMgmt;
     Nibp nibp;
     Ecg ecg;
+    HeartRateAlarm rateAlarm;
     Resp resp;
     Temp temp;
     Ibp ibp;
@@ -159,11 +231,12 @@ int main(int argc, char *argv[])
     Bfa bfa;
     Arr arr;
     St st;
+    BatteryAlarm batteryAlarm;
     DSDevice dsdevice;
 
     RemoteClients<IpcAlarmReplica> RemoteClient;
     RemoteClient.initSecure("127.0.0.1", 65212);
-    initConnections(dsdevice,nibp,ecg,resp,temp,ibp,co,spo2,gas,bfa,alarmsMgmt, arr, st, RemoteClient.getNodePtr());
+    initConnections(dsdevice,nibp,ecg,rateAlarm,resp,temp,ibp,co,spo2,gas,bfa,alarmsMgmt, arr, st, batteryAlarm, RemoteClient.getNodePtr());
 
 
 

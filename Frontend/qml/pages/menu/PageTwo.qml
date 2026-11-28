@@ -39,8 +39,9 @@ QGridLayoutMenu {
         }
     }
 
+    // empty cells to fill the page (6 x 3 = 18 cells)
     Repeater {
-        model: 11
+        model: Math.max(0, 18 - (root.items.children.length - 18))
 
         MenuItemLayout {
             color: "transparent"

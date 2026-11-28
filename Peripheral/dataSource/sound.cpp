@@ -29,17 +29,17 @@ Sound::Sound(QObject *parent)
         &Sound::handleAudioReadyChanged
     );
 
-    connect(
-        &audioManager,
-        &AudioManager::healthChanged,
-        this,
-        [](AudioManager::Health health)
-        {
-            qInfo()
-                    << "Audio health changed:"
-                    << static_cast<int>(health);
-        }
-    );
+//    connect(
+//        &audioManager,
+//        &AudioManager::healthChanged,
+//        this,
+//        [](AudioManager::Health health)
+//        {
+//            qInfo()
+//                    << "Audio health changed:"
+//                    << static_cast<int>(health);
+//        }
+//    );
 
     connect(
         &audioManager,
@@ -63,8 +63,8 @@ void Sound::handleAudioReadyChanged(bool ready)
 {
     audioReady = ready;
 
-    qInfo() << "Sound audio ready changed:"
-            << ready;
+//    qInfo() << "Sound audio ready changed:"
+//            << ready;
 
     if (!ready)
     {
@@ -229,23 +229,7 @@ void Sound::getAlarmNotifier(
     }
 }
 
-void Sound::getEcgParamResult(
-        RepEcgParamResult value)
-{
-    if (!value.beatSet() ||
-        beatVolume <= 0)
-    {
-        return;
-    }
 
-    if (!audioReady)
-    {
-        logDroppedTransient("beat");
-        return;
-    }
-
-    playBeat();
-}
 
 void Sound::startInitialSound()
 {
@@ -388,15 +372,23 @@ void Sound::setMedia(int level)
 
 void Sound::playBeat()
 {
-    if (beatVolume <= 0 ||
-        !audioReady)
+    if (beatVolume <= 0)
     {
         return;
     }
 
+    const int toneLevel = currentBeatToneLevel();
+
+//    qInfo().noquote()
+//            << "[SOUND][BEAT_TONE]"
+//            << "spo2=" << m_currentSpO2
+//            << "valid=" << m_spo2Valid
+//            << "toneLevel=" << toneLevel;
+
     audioManager.playBeat(
-        beatVolume
-    );
+                beatVolume,
+                toneLevel
+                );
 }
 
 void Sound::playTouch()
@@ -517,4 +509,88 @@ void Sound::logDroppedTransient(
                 << droppedTransientCount
                 << "because audio is not ready";
     }
+}
+
+void Sound::getHeartBeat(RepHeartBeat value)
+{
+//    const int toneLevel = currentBeatToneLevel();
+//    qInfo() << "[SOUND][HEART_BEAT]"
+//            << "spo2=" << m_currentSpO2
+//            << "valid=" << m_spo2Valid
+//            << "level=" << toneLevel
+            /*<< "source=" << value.source()
+            << "timestamp=" << value.timestamp()
+            << "counter=" << value.counter()*/;
+
+
+    playBeat ();
+}
+
+void Sound::getSpO2ParamResult(RepSpO2ParamResult value)
+{
+    const float spo2 = value.spo2();
+
+    const bool valid =
+        qIsFinite(spo2) &&
+        spo2 > 0.0f &&
+        spo2 <= 100.0f &&
+        value.sensorFailure() == 0;
+
+    const bool oldValid = m_spo2Valid;
+    const int oldLevel = currentBeatToneLevel();
+
+    m_currentSpO2 = valid ? spo2 : 0.0f;
+    m_spo2Valid = valid;
+
+//    const int newLevel = currentBeatToneLevel();
+
+//    if (oldValid != m_spo2Valid || oldLevel != newLevel) {
+//        qInfo().noquote()
+//            << "[SOUND][SPO2_TONE_STATE]"
+//            << "spo2=" << m_currentSpO2
+//            << "valid=" << m_spo2Valid
+//            << "level=" << newLevel
+//            << "sensorFailure=" << value.sensorFailure();
+//    }
+}
+
+
+int Sound::toneLevelForSpO2(float spo2)
+{
+    if (spo2 >= 98.0f) {
+        return 0;
+    }
+
+    if (spo2 >= 95.0f) {
+        return 1;
+    }
+
+    if (spo2 >= 90.0f) {
+        return 2;
+    }
+
+    if (spo2 >= 85.0f) {
+        return 3;
+    }
+
+    if (spo2 >= 80.0f) {
+        return 4;
+    }
+
+    if (spo2 >= 75.0f) {
+        return 5;
+    }
+
+    return 6;
+}
+
+
+int Sound::currentBeatToneLevel() const
+{
+    if (!m_spo2Valid) {
+        // No valid spo2 -> the tone level of 0 will be set for ECG & IBP
+        return 0;
+    }
+
+    return toneLevelForSpO2(m_currentSpO2);
 }

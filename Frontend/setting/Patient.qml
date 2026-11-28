@@ -87,6 +87,19 @@ QtObject {
 
 
 
+    // Quick key (dock) Discharge: same as Discharge button below
+    function discharge() {
+        if (!isPatient || !setupLoader.item)
+            return
+
+        Qt.callLater(setupLoader.item.dischargeCallback)
+
+        QDeviceProperty.menuState = QConst.MENU_STATE_CLOSE
+        GeneralSetting.menu.opened = false
+        GeneralSetting.menu.name = ""
+        GeneralSetting.menu.currentTabIndex = -1
+    }
+
     onMenuStateChanged: {
         if (dsDevice.isMenuOpen && GeneralSetting.menu.name === name)
         Qt.callLater(setupLoader.item.cancelCallback)

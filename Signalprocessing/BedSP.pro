@@ -7,7 +7,7 @@ CONFIG -= app_bundle
 release:DEFINES += QT_NO_DEBUG_OUTPUT QT_NO_WARNING_OUTPUT QT_NO_CRITICAL_OUTPUT
 
 #added versioning information to project
-APP_BUILD = 11
+APP_BUILD = 16
 APP_MINOR = 4
 APP_MAJOR = 1
 
@@ -40,6 +40,7 @@ SOURCES += \
         Algorithms/EcgAlg/EcgAlg.cpp \
         Algorithms/HrAlg/HrAlg.cpp \
         Algorithms/IBP/IBP_Anal.cpp \
+        Algorithms/NoiseAlg/NoiseAlg.cpp \
         Algorithms/QrsAlg/QrsAlg.cpp \
         Algorithms/ShockAlg/ShockAlg.cpp \
         Algorithms/ShockAlg/ShockAlg_cosineTable.cpp \
@@ -63,6 +64,7 @@ HEADERS += \
     Algorithms/EcgAlg/EcgAlg.h \
     Algorithms/HrAlg/HrAlg.h \
     Algorithms/IBP/IBP_Anal.h \
+    Algorithms/NoiseAlg/NoiseAlg.h \
     Algorithms/Other/Global.h \
     Algorithms/QrsAlg/QrsAlg.h \
     Algorithms/ShockAlg/ShockAlg.h \

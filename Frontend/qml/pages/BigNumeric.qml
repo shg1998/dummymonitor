@@ -100,6 +100,8 @@ QGridLayout {
             lableheight: height * 0.12
             lablePixelSize: minimumPixelSize * 0.18
             lableWidth: width * 0.23
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             onColorChanged: if (parent)
                                 parent.itemColor = color
             onParentChanged: {
@@ -145,6 +147,8 @@ QGridLayout {
             lableheight: height * 0.12
             lablePixelSize: minimumPixelSize * 0.115
             lableWidth: width * 0.23
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             onColorChanged: if (parent)
                                 parent.itemColor = color
             onParentChanged: {
@@ -189,6 +193,8 @@ QGridLayout {
             lableheight: height * 0.12
             lablePixelSize: minimumPixelSize * 0.09
             lableWidth: width * 0.23
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             onColorChanged: if (parent)
                                 parent.itemColor = color
             onParentChanged: {
@@ -225,6 +231,9 @@ QGridLayout {
         QIbp1Item {
             id: ibp1Item
             enabled: QDeviceProperty.currentPage === Enumerations.PAGE_BIG_NUMERIC
+            pressureFontSideSpace: 50
+            centerPressureRow: true
+            pixelSize: 92
             width: parent.width
             height: parent.height //* 0.8
             z: 1
@@ -234,6 +243,8 @@ QGridLayout {
             lableheight: height * 0.12
             lablePixelSize: minimumPixelSize * 0.18
             lableWidth: width * 0.23
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             ppvbuttomMargin: 60
             onColorChanged: if (parent)
                                 parent.itemColor = color
@@ -275,9 +286,11 @@ QGridLayout {
             z: 1
             bigMode: true
             minimumPixelSize: 100
-            lableheight: height * 0.10
+            lableheight: ecgItem.lableheight
             lablePixelSize: minimumPixelSize * 0.12
-            lableWidth: width * 0.23
+            lableWidth: width * 0.27
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             onColorChanged: if (parent)
                                 parent.itemColor = color
             onParentChanged: {
@@ -319,6 +332,8 @@ QGridLayout {
             minimumPixelSize: 60
             lablePixelSize: minimumPixelSize * 0.40
             lableWidth: width * 0.23
+            label.font.pixelSize: ecgItem.label.font.pixelSize
+            label.textScale: ecgItem.label.textScale
             onLongPressedChanged: parent.setBorderColor(longPressed,
                                                         QConst.TEMP_COLOR)
         }

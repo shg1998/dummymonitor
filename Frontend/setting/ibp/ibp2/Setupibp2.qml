@@ -8,110 +8,88 @@ import QtQuick.Layouts 1.15
 
 import "qrc:/qml/models"
 import "qrc:/qml/style"
+import "../../../qml/models" as HrPrComponents
 
 Item {
     id: rootSetupibp2
+    signal cancelAdjustScale()
 
-    Component.onCompleted:  Qt.callLater(labelChangeCallback)
+    Component.onCompleted: Qt.callLater(unitChangeCallback)
 
-
-    function findPressureValue(currentValue) {
-        const IBPScaleMmghList = QConst.getIBPScaleList(_labelibp2.currentValue,QConverter.ibpUnitTypeToString(Enumerations.IBP_UNIT_mmHg))
-
-        const currentIBPScaleList = QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.currentValue)
-
-        return IBPScaleMmghList[currentIBPScaleList.indexOf(Number(currentValue))]
-    }
-    function labelChangeCallback() {
-        //  const mmhgIBPScaleList = QConst.getIBPScaleList(_label.currentText,QConverter.ibpUnitTypeToString(Enumerations.IBP_UNIT_mmHg))
-
-        _unitibp2.previousValue = _unitibp2.currentValue
-
-        const newIBPScaleList = QConst.getIBPScaleList(_labelibp2.currentText, _unitibp2.currentText)
-        const ScaleValues = QConst.getIBPScaleRange(_labelibp2.currentText,_unitibp2.currentText)
-
-        _highScaleibp2.model = newIBPScaleList.slice(newIBPScaleList.indexOf(ScaleValues.LOW) + 1)
-        _lowScaleibp2.model = newIBPScaleList.slice(0, newIBPScaleList.indexOf(ScaleValues.HIGH)) // in split function last value not selected
-        _lowScaleibp2.currentIndex = _lowScaleibp2.model.indexOf(ScaleValues.LOW)
-        _highScaleibp2.currentIndex = _highScaleibp2.model.indexOf(ScaleValues.HIGH)
-
-        QDeviceProperty.ibp2SettingHighScale = _highScaleibp2.currentValue
-        QDeviceProperty.ibp2SettingLowScale = _lowScaleibp2.currentValue
-
-        dsIbp.ibp2Setting.highScale = findPressureValue(_highScaleibp2.currentText)
-        dsIbp.ibp2Setting.lowScale = findPressureValue(_lowScaleibp2.currentText)
-        dsIbp.ibp2Setting.label = _labelibp2.currentIndex
-        dsIbp.emit_ibp2Setting()
-
-    }
     function unitChangeCallback() {
+        const high = Number(dsIbp.ibp2Setting.highScale)
+        const low = Number(dsIbp.ibp2Setting.lowScale)
 
-        const newIBPScaleList =      QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.currentValue)
-        const previousIBPScaleList = QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.previousValue)
+        if (!isFinite(high) || !isFinite(low) || high <= low)
+            return
 
-        const previousHighScaleValue = Number(_highScaleibp2.currentValue)
-        const previousLowScaleValue = Number(_lowScaleibp2.currentValue)
+        const labelName = QConverter.ibpLabelTypeToString(
+                            dsIbp.ibp2Setting.label)
 
+        const values = QConst.getIBPScaleList(labelName, "mmHg")
+        const highs = values.filter(v => v > low)
+        const lows = values.filter(v => v < high)
 
+        if (highs.indexOf(high) < 0)
+            highs.push(high)
 
-        const indexDefaultHigh = previousIBPScaleList.indexOf(previousHighScaleValue)
-        const indexDefaultLow = previousIBPScaleList.indexOf(previousLowScaleValue)
+        if (lows.indexOf(low) < 0)
+            lows.push(low)
 
-        _highScaleibp2.model = newIBPScaleList.slice(indexDefaultLow + 1)
-        _lowScaleibp2.model = newIBPScaleList.slice(0, indexDefaultHigh)
+        highs.sort((a, b) => a - b)
+        lows.sort((a, b) => a - b)
 
-        let indexHigh = _highScaleibp2.model.indexOf(newIBPScaleList[indexDefaultHigh])
-        let indexLow = _lowScaleibp2.model.indexOf(newIBPScaleList[indexDefaultLow])
+        _highScaleibp2.model = highs
+        _lowScaleibp2.model = lows
 
-        _highScaleibp2.currentIndex  =  indexHigh !== -1 ? indexHigh : 0
-        _lowScaleibp2.currentIndex  =  indexLow !== -1 ? indexLow : 0
-
-
-//        calibValueID.text = QConverter.unitPressureConvert(
-//                           unitID.previousEnumValue, unitID.currentEnumValue,
-//                           Number(calibValueID.text))
-
-
-        QDeviceProperty.ibp2SettingHighScale = _highScaleibp2.currentValue
-        QDeviceProperty.ibp2SettingLowScale = _lowScaleibp2.currentValue
-        dsIbp.ibp2Setting.highScale = findPressureValue(_highScaleibp2.currentValue)
-        dsIbp.ibp2Setting.lowScale = findPressureValue(_lowScaleibp2.currentValue)
-        dsIbp.ibp2Setting.unit = _unitibp2.currentIndex
-        dsIbp.emit_ibp2Setting()
-
-         _unitibp2.previousValue = _unitibp2.currentValue
+        _highScaleibp2.currentIndex = highs.indexOf(high)
+        _lowScaleibp2.currentIndex = lows.indexOf(low)
     }
 
+    function initializeScale() {
+        if (dsIbp.ibp2Setting.highScale <= dsIbp.ibp2Setting.lowScale)
+            labelChangeCallback()
+        else
+            unitChangeCallback()
+    }
+
+    function setScale(high, low) {
+        high = Number(high)
+        low = Number(low)
+
+        if (!isFinite(high) || !isFinite(low) || high <= low)
+            return
+
+        dsIbp.ibp2Setting.highScale = high
+        dsIbp.ibp2Setting.lowScale = low
+
+        SettingsManager.setValue("ibp2/highScale", high, "IBP")
+        SettingsManager.setValue("ibp2/lowScale", low, "IBP")
+
+        dsIbp.emit_ibp2Setting()
+        unitChangeCallback()
+    }
+
+    function labelChangeCallback() {
+        dsIbp.ibp2Setting.label = _labelibp2.currentIndex
+
+        const labelName = QConverter.ibpLabelTypeToString(
+                            dsIbp.ibp2Setting.label)
+
+        const range = QConst.getIBPScaleRange(labelName, "mmHg")
+        setScale(range.HIGH, range.LOW)
+    }
 
     function adjustScaleCallback(value) {
-        const ibpMmhgList = QConst.getIBPScaleList(_labelibp2.currentValue,QConverter.ibpUnitTypeToString(Enumerations.IBP_UNIT_mmHg))
-        const currentIBPScaleList = QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.currentValue)
+        setScale(value.adjustHighScale, value.adjustLowScale)
+    }
 
-        const AdjustLowIndex = ibpMmhgList.indexOf(value.adjustLowScale)
-        const AdjustHighIndex = ibpMmhgList.indexOf(value.adjustHighScale)
+    Connections {
+        target: dsIbp
 
-        const crrentAdjustLowValue = currentIBPScaleList[AdjustLowIndex]
-        const currentAdjustHighValue = currentIBPScaleList[AdjustHighIndex]
-
-        const currentLowList = currentIBPScaleList.slice(0, AdjustLowIndex + 1)
-        const currentHighList = currentIBPScaleList.slice(AdjustLowIndex + 1)
-
-        const currentLowIndex = currentLowList.indexOf(crrentAdjustLowValue)
-        const currentHighIndex = currentHighList.indexOf(currentAdjustHighValue)
-
-        _lowScaleibp2.model = currentLowList
-        _highScaleibp2.model = currentHighList
-
-        _lowScaleibp2.currentIndex = currentLowIndex
-        _highScaleibp2.currentIndex = currentHighIndex
-
-        QDeviceProperty.ibp2SettingHighScale = _highScaleibp2.currentValue
-        QDeviceProperty.ibp2SettingLowScale = _lowScaleibp2.currentValue
-
-        dsIbp.ibp2Setting.lowScale = value.adjustLowScale
-        dsIbp.ibp2Setting.highScale = value.adjustHighScale
-        dsIbp.emit_ibp2Setting()
-
+        function onIbp2SettingChanged() {
+            unitChangeCallback()
+        }
     }
 
     ColumnLayout {
@@ -142,18 +120,18 @@ Item {
                     model: QConverter.ibpLabelTypeToList()
                     property bool selectionHappened: false
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
                             }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
                         }
+                    }
                     onActivated:  {
                         selectionHappened = true
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
@@ -172,7 +150,7 @@ Item {
                 height: parent.height
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("High Scale")+ mytrans.emptyString
+                    text: qsTr("Scale")+ mytrans.emptyString
                 }
             }
 
@@ -180,49 +158,47 @@ Item {
                 width: 210
                 height: parent.height
                 ComboBox {
-                    id: _highScaleibp2
-                     width: 150
-                    unit: _unitibp2.currentText
-                    model: QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.currentValue)
-                    enabled: !dsIbp.ibp2Setting.alwaysAutoScale
-                    font.pixelSize: 30
-                    currentIndex: highScaleibp2
+                    id: _alwaysAutoScaleibp2
+
+                    width: 150
+                    font.pixelSize: 25
+
+                    model: ["Auto", "Manual"]
+                    currentIndex: dsIbp.ibp2Setting.alwaysAutoScale ? 0 : 1
+
                     property bool selectionHappened: false
+
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            dsDevice.playeSound(3)
+                        } else {
+                            if (!selectionHappened)
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
-                            }
+
+                            selectionHappened = false
                         }
+                    }
+
                     onActivated: {
                         selectionHappened = true
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
+                        dsDevice.playeSound(3)
 
-                        highScaleibp2 = _highScaleibp2.currentValue
+                        cancelAdjustScale()
 
-                        const newLowScaleList = QConst.getIBPScaleList(_labelibp2.currentValue, _unitibp2.currentValue)
-                        const lowScaleCurrentValue = Number(_lowScaleibp2.currentText)
-                        _lowScaleibp2.model = newLowScaleList.slice(0, newLowScaleList.indexOf(Number(currentText)))
-                        _lowScaleibp2.currentIndex = _lowScaleibp2.model.indexOf(lowScaleCurrentValue)
+                        dsIbp.ibp2Setting.alwaysAutoScale = (currentIndex === 0)
+                        dsIbp.emit_ibp2Setting()
 
-                       // dsIbp.ibp1Setting.highScale = findPressureValue(highScale)
-                        //dsIbp.emit_ibp1Setting()
-                        unitChangeCallback()
-
-                        SettingsManager.setValue("ibp2/highScale",highScaleibp2,"IBP")
-
+                        SettingsManager.setValue(
+                                    "ibp2/alwaysAutoScale",
+                                    dsIbp.ibp2Setting.alwaysAutoScale,
+                                    "IBP")
                     }
 
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+
+
         }
 
         RowLayout {
@@ -250,18 +226,18 @@ Item {
                     model: QConverter.ibpFilterTypeToList()
                     property bool selectionHappened: false
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
                             }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
                         }
+                    }
                     onActivated: {
                         selectionHappened = true
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
@@ -273,61 +249,54 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+
             Item {
                 width: 210
                 height: parent.height
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Low Scale")+ mytrans.emptyString
+                    text: qsTr("High Scale")+ mytrans.emptyString
                 }
             }
 
             Item {
-                id: ibp2test
                 width: 210
                 height: parent.height
-
-                ComboBox {
-                    id: _lowScaleibp2
-                     width: 150
-                    unit: _unitibp2.currentText
+                IbpPressureComboBox {
+                    id: _highScaleibp2
+                    width: 150
                     enabled: !dsIbp.ibp2Setting.alwaysAutoScale
+                    opacity: enabled ? 1 : 0.5
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    model: []
+                    currentIndex: -1
                     font.pixelSize: 30
-                    model: QConst.getIBPScaleList(_labelibp2.currentValue,_unitibp2.currentValue)
-                    currentIndex: lowScaleibp2
                     property bool selectionHappened: false
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
                             }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
                         }
-                    onActivated:  {
+                    }
+                    onActivated: {
                         selectionHappened = true
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
+                        dsDevice.playeSound(3)
 
-                        lowScaleibp2 = _lowScaleibp2.currentValue
-                        const newHighScaleList = QConst.getIBPScaleList(_labelibp2.currentValue, _unitibp2.currentValue)
-                        const highScaleCurrentValue = Number(_highScaleibp2.currentText)
-                        _highScaleibp2.model = newHighScaleList.slice(newHighScaleList.indexOf(Number(currentText)) + 1)
-                        _highScaleibp2.currentIndex = _highScaleibp2.model.indexOf(highScaleCurrentValue)
-
-                       // dsIbp.ibp1Setting.lowScale = findPressureValue(lowScale)
-                       // dsIbp.emit_ibp1Setting()
-                        unitChangeCallback()
-                        SettingsManager.setValue("ibp2/lowScale",lowScaleibp2,"IBP")
+                        setScale(Number(currentValue), dsIbp.ibp2Setting.lowScale)
                     }
 
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+
+
         }
 
         RowLayout {
@@ -349,66 +318,89 @@ Item {
                 height: parent.height
                 ComboBox {
                     id: _unitibp2
-                    enabled: false
-                    property string previousValue: currentValue
+                    enabled: true
+                    model: ["mmHg", "kPa", "cmH2O"]
                     font.pixelSize: 25
                     currentIndex: dsIbp.ibp2Setting.unit
-                   // previousValue:currentValue
-                    model: QConverter.ibpUnitTypeToList()
+                    // previousValue:currentValue
                     //                    property int currentEnumValue: QConverter.ibpUnitTypeToInt(
                     //                                                       currentValue)
                     //                    property int previousEnumValue: QConverter.ibpUnitTypeToInt(
                     //                                                        previousValue)
                     property bool selectionHappened: false
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
                             }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
                         }
+                    }
                     onActivated: {
                         selectionHappened = true
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
+                        dsDevice.playeSound(3)
 
-                        unitibp2 = _unitibp2.currentIndex
+                        dsIbp.ibp2Setting.unit = currentIndex
+                        dsIbp.emit_ibp2Setting()
+
                         unitChangeCallback()
 
-                        SettingsManager.setValue("ibp2/unit",dsIbp.ibp2Setting.unit,"IBP")
+                        SettingsManager.setValue(
+                                    "ibp2/unit", dsIbp.ibp2Setting.unit, "IBP")
                     }
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+
             Item {
                 width: 210
                 height: parent.height
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Always Auto Scale")+ mytrans.emptyString
+                    text: qsTr("Low Scale")+ mytrans.emptyString
                 }
             }
 
             Item {
+                id: ibp2test
                 width: 210
                 height: parent.height
-                Switch {
-                    id: _alwaysAutoScaleibp2
-                    checked: dsIbp.ibp2Setting.alwaysAutoScale
-                    onClicked: {
 
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
-
-                        dsDevice.resetSignal()
-                        dsIbp.ibp2Setting.alwaysAutoScale = _alwaysAutoScaleibp2.checked
-                        dsIbp.emit_ibp2Setting()
-                        SettingsManager.setValue("ibp2/alwaysAutoScale",dsIbp.ibp2Setting.alwaysAutoScale,"IBP")
+                IbpPressureComboBox  {
+                    id: _lowScaleibp2
+                    width: 150
+                    enabled: !dsIbp.ibp2Setting.alwaysAutoScale
+                    opacity: enabled ? 1 : 0.5
+                    pressureUnit: dsIbp.ibp2Setting.unit
+                    model: []
+                    currentIndex: -1
+                    font.pixelSize: 30
+                    property bool selectionHappened: false
+                    popup.onVisibleChanged: {
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
+                                dsDevice.playeSound(3)
+                            }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
+                        }
                     }
+                    onActivated: {
+                        selectionHappened = true
+                        dsDevice.playeSound(3)
+
+                        setScale(dsIbp.ibp2Setting.highScale, Number(currentValue))
+                    }
+
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -438,18 +430,18 @@ Item {
                     model: QConverter.ibpSweepTypeToList()
                     property bool selectionHappened: false
                     popup.onVisibleChanged: {
-                            if (popup.visible) {
-                                // باز شدن = کلیک کاربر
+                        if (popup.visible) {
+                            // باز شدن = کلیک کاربر
+                            dsDevice.playeSound(3)
+                        } else {
+                            // فقط وقتی بسته میشه بدون انتخاب
+                            if (!selectionHappened) {
                                 dsDevice.playeSound(3)
-                            } else {
-                                // فقط وقتی بسته میشه بدون انتخاب
-                                if (!selectionHappened) {
-                                    dsDevice.playeSound(3)
-                                }
-                                // در هر صورت ریست کنیم برای بعدی
-                                selectionHappened = false
                             }
+                            // در هر صورت ریست کنیم برای بعدی
+                            selectionHappened = false
                         }
+                    }
                     onActivated: {
                         selectionHappened = true
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
@@ -468,28 +460,29 @@ Item {
                 height: parent.height
                 QText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Art. Cath. Dis. Alm.")+ mytrans.emptyString
+                    text: qsTr("PPV Measurement")+ mytrans.emptyString
                 }
             }
 
             Item {
                 width: 210
                 height: parent.height
-                anchors.leftMargin: 0
                 Switch {
-                    id: _artCathDisconnectALMibp2
-                    checked: dsIbp.ibp2Setting.artCathDisconnectALM
+                    id: _ppvMeasurementibp2
+                    checked: dsIbp.ibp2Setting.ppvMeasurement
                     onClicked: {
 
                         dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
 
-                        dsIbp.ibp2Setting.artCathDisconnectALM = _artCathDisconnectALMibp2.checked
+
+                        dsIbp.ibp2Setting.ppvMeasurement = _ppvMeasurementibp2.checked
                         dsIbp.emit_ibp2Setting()
-                        SettingsManager.setValue("ibp2/artCathDisconnectALM",dsIbp.ibp2Setting.artCathDisconnectALM,"IBP")
+                        SettingsManager.setValue("ibp2/ppvMeasurement",dsIbp.ibp2Setting.ppvMeasurement,"IBP")
                     }
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+
         }
 
         RowLayout {
@@ -525,33 +518,17 @@ Item {
                 }
             }
 
+
             Item {
                 width: 210
                 height: parent.height
-                QText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("PPV Measurement")+ mytrans.emptyString
-                }
             }
 
             Item {
                 width: 210
                 height: parent.height
-                Switch {
-                    id: _ppvMeasurementibp2
-                    checked: dsIbp.ibp2Setting.ppvMeasurement
-                    onClicked: {
-
-                        dsDevice.playeSound(3); // SOUND_TARGET_TOUCH
-
-
-                        dsIbp.ibp2Setting.ppvMeasurement = _ppvMeasurementibp2.checked
-                        dsIbp.emit_ibp2Setting()
-                        SettingsManager.setValue("ibp2/ppvMeasurement",dsIbp.ibp2Setting.ppvMeasurement,"IBP")
-                    }
-                    anchors.verticalCenter: parent.verticalCenter
-                }
             }
+
         }
     }
 }

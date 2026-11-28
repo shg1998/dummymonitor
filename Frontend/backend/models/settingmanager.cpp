@@ -36,11 +36,14 @@ void SettingsManager::initializeDefaultSettings() {
         settings->setValue("ecg/wire", ECG_WIRE_3);
         settings->setValue("ecg/lead", ECG_LEAD_II);
         settings->setValue("ecg/paceDetect", false);
+        settings->setValue("ecg/noiseDetect", false);
         settings->setValue("ecg/smartLead", false);
         settings->setValue("ecg/analysisMode", ECG_WIRE_3);
         settings->setValue("ecg/sd/stAnalyze", false);
-        settings->setValue("ecg/sd/stShift", 110);
+        settings->setValue("ecg/sd/jShift", 50);
         settings->setValue("ecg/sd/isoShift", -80);
+        settings->setValue("ecg/sd/stOffset", ECG_ST_POINT_J_60);
+        settings->setValue("ecg/sd/stAdjust", false);
         settings->endGroup();
 
         settings->beginGroup("Spo2");

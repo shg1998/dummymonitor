@@ -1,4 +1,5 @@
 #include "audiomanager.h"
+#include "qdatetime.h"
 
 #include <QDebug>
 #include <QFile>
@@ -103,7 +104,7 @@ void AudioManager::start()
 
     started = true;
 
-    qInfo() << "AudioManager starting";
+//    qInfo() << "AudioManager starting";
 
     attemptInitialize();
 }
@@ -142,8 +143,8 @@ void AudioManager::attemptInitialize()
         clip.clear();
     }
 
-    qInfo() << "AudioManager initialization attempt:"
-            << recoveryAttempt + 1;
+//    qInfo() << "AudioManager initialization attempt:"
+//            << recoveryAttempt + 1;
 
     if (!selectOutputFormat())
     {
@@ -204,15 +205,15 @@ void AudioManager::attemptInitialize()
 
     healthTimer.start();
 
-    qInfo() << "AudioManager ready:"
-            << "device"
-            << outputDevice.deviceName()
-            << "rate"
-            << outputFormat.sampleRate()
-            << "channels"
-            << outputFormat.channelCount()
-            << "buffer"
-            << audioOutput->bufferSize();
+//    qInfo() << "AudioManager ready:"
+//            << "device"
+//            << outputDevice.deviceName()
+//            << "rate"
+//            << outputFormat.sampleRate()
+//            << "channels"
+//            << outputFormat.channelCount()
+//            << "buffer"
+//            << audioOutput->bufferSize();
 }
 
 bool AudioManager::selectOutputFormat()
@@ -300,12 +301,12 @@ bool AudioManager::selectOutputFormat()
             {
                 outputFormat = candidate;
 
-                qInfo()
-                        << "AudioManager selected output:"
-                        << outputDevice.realm()
-                        << outputDevice.deviceName()
-                        << sampleRate
-                        << channelCount;
+//                qInfo()
+//                        << "AudioManager selected output:"
+//                        << outputDevice.realm()
+//                        << outputDevice.deviceName()
+//                        << sampleRate
+//                        << channelCount;
 
                 return true;
             }
@@ -658,18 +659,18 @@ bool AudioManager::startOutput()
 
     audioOutput->start(this);
 
-    qInfo()
-            << "AudioManager output start:"
-            << "state"
-            << audioStateName(
-                audioOutput->state()
-            )
-            << "error"
-            << audioErrorName(
-                audioOutput->error()
-            )
-            << "buffer"
-            << audioOutput->bufferSize();
+//    qInfo()
+//            << "AudioManager output start:"
+//            << "state"
+//            << audioStateName(
+//                audioOutput->state()
+//            )
+//            << "error"
+//            << audioErrorName(
+//                audioOutput->error()
+//            )
+//            << "buffer"
+//            << audioOutput->bufferSize();
 
     if (audioOutput->error() !=
             QAudio::NoError)
@@ -718,7 +719,7 @@ void AudioManager::clearTracks()
 
     alarmTrack.active = false;
     alarmTrack.samples.clear();
-    alarmTrack.position = 0;
+    alarmTrack.position = 0.0;
 
     beatTrack.active = false;
     beatTrack.samples.clear();
@@ -744,11 +745,11 @@ void AudioManager::handleOutputStateChanged(
     const QAudio::Error error =
             audioOutput->error();
 
-    qInfo()
-            << "AudioManager output state:"
-            << audioStateName(state)
-            << "error"
-            << audioErrorName(error);
+//    qInfo()
+//            << "AudioManager output state:"
+//            << audioStateName(state)
+//            << "error"
+//            << audioErrorName(error);
 
     if (error != QAudio::NoError)
     {
@@ -840,9 +841,9 @@ void AudioManager::recoverOutput()
         return;
     }
 
-    qInfo()
-            << "AudioManager recovery attempt:"
-            << recoveryAttempt;
+//    qInfo()
+//            << "AudioManager recovery attempt:"
+//            << recoveryAttempt;
 
     attemptInitialize();
 }
@@ -967,17 +968,14 @@ int AudioManager::normalizedVolume(int volume)
 void AudioManager::startTrack(
         Track &track,
         Clip clip,
-        int volume)
+        int volume,
+        double playbackRate)
 {
-    track.samples =
-            clips.value(int(clip));
-
-    track.position = 0;
-    track.volume =
-            normalizedVolume(volume);
-
-    track.active =
-            !track.samples.isEmpty();
+    track.samples = clips.value(int(clip));
+    track.position = 0.0;
+    track.playbackRate = qBound(0.25, playbackRate, 4.0);
+    track.volume = normalizedVolume(volume);
+    track.active = !track.samples.isEmpty();
 }
 
 quint64 AudioManager::playAlarm(
@@ -1024,7 +1022,7 @@ void AudioManager::stopAlarm()
 
     alarmTrack.active = false;
     alarmTrack.samples.clear();
-    alarmTrack.position = 0;
+    alarmTrack.position = 0.0;
 }
 
 void AudioManager::setAlarmVolume(int volume)
@@ -1035,25 +1033,59 @@ void AudioManager::setAlarmVolume(int volume)
             normalizedVolume(volume);
 }
 
-void AudioManager::playBeat(int volume)
+void AudioManager::playBeat(int volume, int toneLevel)
 {
-    if (!ready)
-    {
-        return;
-    }
-
     QMutexLocker locker(&tracksMutex);
 
-    if (beatTrack.active)
-    {
-        return;
-    }
+    const int safeToneLevel =
+            qBound(0, toneLevel, 6);
+
+    const double playbackRate =
+            beatPlaybackRateForToneLevel(safeToneLevel);
+
+    const double volumeCompensation =
+            beatVolumeCompensationForToneLevel(safeToneLevel);
+
+    const int compensatedVolume =
+            normalizedVolume(
+                int(std::lround(
+                        double(volume) *
+                        volumeCompensation
+                ))
+            );
 
     startTrack(
         beatTrack,
         Beat,
-        volume
+        compensatedVolume,
+        playbackRate
     );
+
+//    qInfo().noquote()
+//            << "[AUDIO_MANAGER][PLAY_BEAT]"
+//            << "toneLevel=" << safeToneLevel
+//            << "playbackRate=" << playbackRate
+//            << "inputVolume=" << volume
+//            << "compensation=" << volumeCompensation
+//            << "outputVolume=" << compensatedVolume;
+}
+
+double AudioManager::beatVolumeCompensationForToneLevel(int toneLevel)
+{
+    static const double compensation[] =
+    {
+        1.00,  // level 0: SpO2 >= 98
+        1.00,  // level 1: SpO2 95..97
+        1.00,  // level 2: SpO2 90..94
+        1.15,  // level 3: SpO2 85..89
+        1.25,  // level 4: SpO2 80..84
+        1.40,  // level 5: SpO2 75..79
+        1.30   // level 6: SpO2 < 75
+    };
+
+    const int safeLevel =
+            qBound(0, toneLevel, 6);
+    return compensation[safeLevel];
 }
 
 void AudioManager::playTouch(int volume)
@@ -1088,32 +1120,46 @@ void AudioManager::playTimer(int volume)
     );
 }
 
-qint32 AudioManager::takeSample(
-        Track &track,
-        bool *finished)
+qint32 AudioManager::takeSample(Track &track, bool *finished)
 {
     if (!track.active ||
-        track.position >=
-        track.samples.size())
+        track.samples.isEmpty() ||
+        track.position >= double(track.samples.size()))
     {
         return 0;
     }
 
+    const int leftIndex = qMin(
+                int(track.position),
+                track.samples.size() - 1);
+
+    const int rightIndex = qMin(
+                leftIndex + 1,
+                track.samples.size() - 1);
+
+    const double fraction =
+            track.position - double(leftIndex);
+
+    const double leftSample =
+            double(track.samples.at(leftIndex));
+
+    const double rightSample =
+            double(track.samples.at(rightIndex));
+
+    const double interpolatedSample =
+            leftSample +
+            ((rightSample - leftSample) * fraction);
+
     const qint32 sample =
-            qint32(
-                track.samples[
-                    int(track.position)
-                ]
-            ) *
-            track.volume /
-            100;
+            qint32(std::lround(interpolatedSample)) *
+            track.volume / 100;
 
-    ++track.position;
+    track.position += track.playbackRate;
 
-    if (track.position >=
-        track.samples.size())
+    if (track.position >= double(track.samples.size()))
     {
         track.active = false;
+        track.position = 0.0;
 
         if (finished)
         {
@@ -1286,4 +1332,23 @@ QString AudioManager::audioErrorName(
     }
 
     return QStringLiteral("UnknownError");
+}
+
+double AudioManager::beatPlaybackRateForToneLevel(int toneLevel)
+{
+    // هر سطح تقریباً دو نیم‌پرده با سطح کناری اختلاف دارد.
+    // سطح صفر زیرترین و سطح شش بم‌ترین صدا است.
+    static const double playbackRates[] =
+    {
+        1.414214,  // level 0: SpO2 >= 98
+        1.259921,  // level 1: SpO2 95..97
+        1.122462,  // level 2: SpO2 90..94
+        1.000000,  // level 3: SpO2 85..89
+        0.890899,  // level 4: SpO2 80..84
+        0.793701,  // level 5: SpO2 75..79
+        0.707107   // level 6: SpO2 < 75
+    };
+
+    const int safeLevel = qBound(0, toneLevel, 6);
+    return playbackRates[safeLevel];
 }

@@ -102,17 +102,23 @@ private:
 
 
     RepRespSetting m_respSetting;
+    RepIbpSetting m_ibp1SignalSetting;
+    RepIbpSetting m_ibp2SignalSetting;
+
+    bool m_hasIbp1SignalSetting = false;
+    bool m_hasIbp2SignalSetting = false;
 
     bool m_isFirstEcgSetting = true;
     RepEcgSetting m_EcgSetting;
     bool m_layoutReady = false;
     QElapsedTimer m_startTimer;
-    static const int LAYOUT_WAIT_TIMEOUT_MS = 25000;
+    // last resort if BedUI never reveals its UI (not started, crashed): the splash would otherwise stay up for ever
+    static const int LAYOUT_WAIT_TIMEOUT_MS = 60000;
 
     // ─── Splash (لوگو + شعار + لودینگ) تا آماده شدن UI ───────────────────────
-    // به‌جای صفحه‌ی خالی، تا وقتی Frontend چیدمان واقعی را نفرستاده و کمی «جا نیفتاده» splash رسم می‌شود.
-    // پایان: (حداقل SPLASH_MIN_MS از شروع نمایش) و (SPLASH_SETTLE_MS بعد از آماده شدن layout) یا timeout.
-    // SPLASH_SETTLE_MS عمدا کمتر از سکون ۵۰۰ms پوشش Frontend است تا نمودارها قبل از برداشته شدن پوشش آماده باشند.
+    // به‌جای صفحه‌ی خالی، تا وقتی Frontend رابط کامل‌شده‌اش را نشان نداده splash رسم می‌شود (پنجره‌ی Frontend تا آن لحظه
+    // کاملا شفاف است و فقط همین splash دیده می‌شود).
+    // پایان: (حداقل SPLASH_MIN_MS از شروع نمایش) و (SPLASH_SETTLE_MS بعد از ساخته شدن فایل marker توسط Frontend) یا timeout.
     void restoreRendererGlState();
 
     SplashPainter m_splash;
@@ -123,6 +129,19 @@ private:
     qint64 m_splashStartWallMs = 0;
     int m_glWidth = 0;
     int m_glHeight = 0;
+
+    // BedUI creates a marker file when it reveals its finished UI (main.qml -> dsDevice.uiRevealed()). The splash ends
+    // SPLASH_SETTLE_MS after the marker appears and not before: BedUI builds its UI while its window is fully
+    // transparent, its replica connects, the layout reaches this process, and the user sees only this splash, which keeps
+    // moving whatever BedUI's main thread is doing. The layout arrives long before the marker, so the charts are ready
+    // when the splash ends.
+    bool uiMarkerPresent() const;
+    bool m_uiVisible = false;
+    qint64 m_uiVisibleAtMs = 0;
+    qint64 m_lastMarkerCheckMs = 0;
+    qint64 m_startWallMs = 0;
+
     static const int SPLASH_MIN_MS = 2500;
-    static const int SPLASH_SETTLE_MS = 400;
+    // the UI of BedUI fades in over 200 ms from the moment it writes the marker; the splash ends a little after that
+    static const int SPLASH_SETTLE_MS = 250;
 };

@@ -16,6 +16,7 @@ ObjectModel {
 
     function pauseStatusAlarm(){
 
+        dsAlarm.alarmSetting.pauseState = pauseStatus
         dsAlarm.alarmSetting.pauseInterval = pauseInterval
 
         if(pauseStatus == 0 && pauseInterval == 0){
